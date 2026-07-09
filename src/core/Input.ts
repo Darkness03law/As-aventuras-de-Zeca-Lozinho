@@ -17,16 +17,18 @@ export class Input {
   private _justPressed = new Set<string>();
 
   constructor() {
-    window.addEventListener("keydown", (e) => {
-      if (!this._held.has(e.code)) this._justPressed.add(e.code);
-      this._held.add(e.code);
-    });
-    window.addEventListener("keyup", (e) => {
-      this._held.delete(e.code);
-    });
-    window.addEventListener("blur", () => {
-      this._held.clear();
-    });
+    if (typeof window !== "undefined") {
+      window.addEventListener("keydown", (e) => {
+        if (!this._held.has(e.code)) this._justPressed.add(e.code);
+        this._held.add(e.code);
+      });
+      window.addEventListener("keyup", (e) => {
+        this._held.delete(e.code);
+      });
+      window.addEventListener("blur", () => {
+        this._held.clear();
+      });
+    }
   }
 
   /** Limpa o buffer de justPressed — chamado no fim de cada frame */
@@ -44,6 +46,24 @@ export class Input {
 
   isActionJustPressed(action: string): boolean {
     return (ACTIONS[action] ?? []).some((c) => this._justPressed.has(c));
+  }
+
+  // ===== Helpers para testes =====
+
+  /** Simula pressionar/segurar uma tecla. Usado em Vitest. */
+  forceKey(code: string, pressed: boolean): void {
+    if (pressed) {
+      if (!this._held.has(code)) this._justPressed.add(code);
+      this._held.add(code);
+    } else {
+      this._held.delete(code);
+    }
+  }
+
+  /** Reseta todo o estado (entre testes). */
+  reset(): void {
+    this._held.clear();
+    this._justPressed.clear();
   }
 }
 

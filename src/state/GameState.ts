@@ -101,7 +101,7 @@ class GameState {
     this._currentPhase = Phase.MONTES_GELADOS;
     this._highestUnlocked = 0;
     this._completedPhases.clear();
-    localStorage.removeItem(STORAGE_KEY);
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* noop */ }
   }
 }
 

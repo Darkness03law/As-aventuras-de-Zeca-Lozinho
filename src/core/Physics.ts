@@ -34,9 +34,13 @@ export function moveAndSlide(
   let { x, y, vx, vy, w, h } = body;
   let onFloor = false;
 
-  // Gravidade + terminal velocity (anti-tunnelling)
-  vy += GRAVITY * dt;
-  vy = Math.min(vy, MAX_FALL_SPEED);
+  // Gravidade só quando não está no chão (paridade Godot)
+  if (!body.onFloor) {
+    vy += GRAVITY * dt;
+    vy = Math.min(vy, MAX_FALL_SPEED);
+  } else if (vy > 0) {
+    vy = 0;  // zera velocidade vertical no chão
+  }
 
   // —— Sub-stepping para Y (evita atravessar plataformas finas) ——
   // Divide dt em sub-passos onde |vy * subDt| ≤ TILE
@@ -68,7 +72,8 @@ export function moveAndSlide(
       if (overlap(playerY, s)) {
         const { dy } = overlapAmount(playerY, s);
         y += dy;
-        if (dy < 0) {
+        // Detecta contato com o chão (inclusive encosto exato)
+        if (dy < 0 || (dy === 0 && y + h === s.y && vy >= 0)) {
           onFloor = true;
         }
         if (dy > 0) {

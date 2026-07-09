@@ -47,8 +47,7 @@ export function getTicker() {
 
 export function loadTexture(path: string): Texture {
   const tex = Texture.from(path);
-  // Nearest-neighbor filtering (pixel art)
-  if (tex.source) {
+  if (tex?.source) {
     tex.source.scaleMode = "nearest";
   }
   return tex;

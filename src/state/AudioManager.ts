@@ -38,6 +38,7 @@ class AudioManager {
   playSfx(name: string): void {
     const s = this._sfx.get(name);
     if (s) s.play();
+    // fallback silencioso se Howler não foi inicializado (ex: testes)
   }
 
   startMusic(): void {
