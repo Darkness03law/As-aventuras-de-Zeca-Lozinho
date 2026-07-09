@@ -1,0 +1,14 @@
+{
+  "packages": [
+    "nodejs_22",
+    "typescript"
+  ],
+  "shell": {
+    "init_hook": [],
+    "scripts": {
+      "dev": "npm run dev",
+      "build": "npm run build",
+      "test": "npm run test"
+    }
+  }
+}

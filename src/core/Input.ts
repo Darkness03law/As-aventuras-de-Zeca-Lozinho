@@ -1,0 +1,50 @@
+// Singleton de input — espelha Input.is_key_pressed do Godot
+
+type ActionMap = Record<string, string[]>; // action name → key codes
+
+const ACTIONS: ActionMap = {
+  move_left: ["ArrowLeft", "KeyA"],
+  move_right: ["ArrowRight", "KeyD"],
+  jump: ["Space", "ArrowUp", "KeyW"],
+  run: ["ShiftLeft", "ShiftRight"],
+  ui_accept: ["Space", "Enter"],
+  ui_cancel: ["Escape"],
+  restart: ["KeyR"],
+};
+
+export class Input {
+  private _held = new Set<string>();
+  private _justPressed = new Set<string>();
+
+  constructor() {
+    window.addEventListener("keydown", (e) => {
+      if (!this._held.has(e.code)) this._justPressed.add(e.code);
+      this._held.add(e.code);
+    });
+    window.addEventListener("keyup", (e) => {
+      this._held.delete(e.code);
+    });
+    window.addEventListener("blur", () => {
+      this._held.clear();
+    });
+  }
+
+  /** Limpa o buffer de justPressed — chamado no fim de cada frame */
+  endFrame(): void {
+    this._justPressed.clear();
+  }
+
+  isKeyDown(code: string): boolean {
+    return this._held.has(code);
+  }
+
+  isActionPressed(action: string): boolean {
+    return (ACTIONS[action] ?? []).some((c) => this._held.has(c));
+  }
+
+  isActionJustPressed(action: string): boolean {
+    return (ACTIONS[action] ?? []).some((c) => this._justPressed.has(c));
+  }
+}
+
+export const input = new Input();
