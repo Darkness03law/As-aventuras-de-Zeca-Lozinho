@@ -1,10 +1,17 @@
-// Menu principal
+// Menu principal — bg_menu.png já tem a arte do botão
+// O play_button.png overlay precisa alinhar exato sobre a arte do fundo
 
 import { Container } from "pixi.js";
 import { Scene } from "./Scene";
 import { Sprite } from "../render/Sprite";
 import { input } from "../core/Input";
 import { audioManager } from "../state/AudioManager";
+
+// Posição original do Godot: offset_left=113, offset_top=91 → centro (145, 101)
+const BTN_X = 145;
+const BTN_Y = 101;
+const BTN_W = 64;
+const BTN_H = 20;
 
 export class MainMenu implements Scene {
   readonly container = new Container();
@@ -19,8 +26,8 @@ export class MainMenu implements Scene {
     this.container.addChild(this._bg.pixi);
 
     this._playBtn = new Sprite("assets/sprites/play_button.png");
-    this._playBtn.setPosition(160, 140);
-    this._playBtn.setSize(64, 32);
+    this._playBtn.setPosition(BTN_X, BTN_Y);
+    this._playBtn.setSize(BTN_W, BTN_H);
     this.container.addChild(this._playBtn.pixi);
   }
 
@@ -33,7 +40,6 @@ export class MainMenu implements Scene {
     if (input.isActionJustPressed("ui_accept")) {
       audioManager.playSfx("sfx_menu_select");
       this._ready = false;
-      // Signal to Game to change scene
       this._onPlay();
     }
   }
