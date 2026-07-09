@@ -1,7 +1,7 @@
 // moveAndSlide custom — AABB-based, parity com Godot CharacterBody2D
-// NÃO usa Rapier/planck — jogo só tem 1 dinâmico + retângulos estáticos
+// Sub-stepping: divide dt em passos ≤ TILE/vy máx p/ evitar tunnelling
 
-import { GRAVITY } from "./Constants";
+import { GRAVITY, MAX_FALL_SPEED } from "./Constants";
 import { Rect, overlap, overlapAmount } from "./AABB";
 
 export interface Body {
@@ -23,8 +23,8 @@ export interface MoveResult {
 }
 
 /**
- * Move um body cinemático contra statics (resolução em X, depois Y).
- * Retorna novas posições e velocidades.
+ * Move um body cinemático contra statics com sub-stepping anti-tunnelling.
+ * Resolve X, depois Y; seta onFloor se houve contato inferior.
  */
 export function moveAndSlide(
   body: Body,
@@ -34,37 +34,48 @@ export function moveAndSlide(
   let { x, y, vx, vy, w, h } = body;
   let onFloor = false;
 
-  // Gravidade
+  // Gravidade + terminal velocity (anti-tunnelling)
   vy += GRAVITY * dt;
+  vy = Math.min(vy, MAX_FALL_SPEED);
 
-  // Move X
-  x += vx * dt;
-  const playerX: Rect = { x, y, w, h };
-  for (const s of statics) {
-    if (overlap(playerX, s)) {
-      const { dx } = overlapAmount(playerX, s);
-      x += dx;
-      vx = 0;
-      playerX.x = x; // atualiza p/ próximo static
+  // —— Sub-stepping para Y (evita atravessar plataformas finas) ——
+  // Divide dt em sub-passos onde |vy * subDt| ≤ TILE
+  // dt = 1/60 a 1/30, vy máx = 480 → max disp = 480/30 = 16px
+  // Com MAX_FALL_SPEED=480 e dt≤1/30, um sub-passo só é suficiente
+  // Sub-passos extra p/ segurança em caso de lag (dt grande)
+  let remainingDt = dt;
+  const maxStep = 16; // TILE
+  while (remainingDt > 0) {
+    const stepDt = Math.min(remainingDt, maxStep / Math.max(Math.abs(vy), 1));
+    remainingDt -= stepDt;
+
+    // —— Move X ——
+    x += vx * stepDt;
+    const playerX: Rect = { x, y, w, h };
+    for (const s of statics) {
+      if (overlap(playerX, s)) {
+        const { dx } = overlapAmount(playerX, s);
+        x += dx;
+        vx = 0;
+        playerX.x = x;
+      }
     }
-  }
 
-  // Move Y
-  y += vy * dt;
-  const playerY: Rect = { x, y, w, h };
-  for (const s of statics) {
-    if (overlap(playerY, s)) {
-      const { dy } = overlapAmount(playerY, s);
-      y += dy;
-      if (dy < 0) {
-        // Empurrado para cima → bateu chão
-        onFloor = true;
+    // —— Move Y ——
+    y += vy * stepDt;
+    const playerY: Rect = { x, y, w, h };
+    for (const s of statics) {
+      if (overlap(playerY, s)) {
+        const { dy } = overlapAmount(playerY, s);
+        y += dy;
+        if (dy < 0) {
+          onFloor = true;
+        }
+        if (dy > 0) {
+          vy = 0;
+        }
+        playerY.y = y;
       }
-      if (dy > 0) {
-        // Empurrado para baixo → bateu teto
-        vy = 0;
-      }
-      playerY.y = y;
     }
   }
 

@@ -12,6 +12,7 @@ export const WALK_SPEED = 60;
 export const RUN_SPEED = 120;
 export const JUMP_VEL = -306;
 export const GRAVITY = 980;
+export const MAX_FALL_SPEED = 480; // TILE * 30 — evita tunnelling em plataformas de 16px
 export const PLAYER_W = 10;
 export const PLAYER_H = 16;
 export const PLAYER_OFFSET_Y = -2;

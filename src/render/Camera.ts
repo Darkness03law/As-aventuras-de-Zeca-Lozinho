@@ -1,8 +1,8 @@
 // Câmera 2D — Camera2D do Godot em PixiJS
-// O container da fase é movido (offset negativo) em vez da câmera
+// O container da fase é movido (offset) em vez da câmera
 
 import { Container } from "pixi.js";
-import { CAM_Y, VIRT_W, PHASE_W } from "../core/Constants";
+import { CAM_Y, VIRT_W, VIRT_H, PHASE_W } from "../core/Constants";
 
 export class Camera {
   private _container: Container;
@@ -16,14 +16,16 @@ export class Camera {
   /** Segue um alvo (player.x) com clamp */
   follow(targetX: number): void {
     const halfW = VIRT_W / 2;
+    const halfH = VIRT_H / 2;
     const clampedX = clamp(targetX, halfW, PHASE_W - halfW);
-    this.x = Math.round(clampedX); // pixel snap (equiv a roundf())
+    this.x = Math.round(clampedX);
     this.y = CAM_Y;
+    // container offset = screen_center - camera_position
     this._container.x = -this.x + halfW;
-    this._container.y = -this.y + CAM_Y;
+    this._container.y = -this.y + halfH; // = -80 + 90 = 10
   }
 
-  /** Para fases sem scroll (menu) */
+  /** Para cenas sem scroll (menu) */
   setOrigin(): void {
     this.x = 0;
     this.y = 0;

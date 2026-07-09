@@ -1,4 +1,4 @@
-// Classe base para fases — build, camera, parallax, triggers
+// Classe base para fases — build, camera, parallax, triggers, death/completion
 
 import { Container } from "pixi.js";
 import { Scene } from "./Scene";
@@ -10,13 +10,20 @@ import { SteamMachine, SteamMode } from "../entities/SteamMachine";
 import { IceArea } from "../entities/IceArea";
 import { HUD } from "../ui/HUD";
 import { LevelComplete } from "../ui/LevelComplete";
-import { Timer } from "../core/Timer";
 import { overlap } from "../core/AABB";
 import { input } from "../core/Input";
 import { audioManager } from "../state/AudioManager";
 import { gameState, Phase } from "../state/GameState";
-import { TILE, BONFIRE_HEAL_AMOUNT, RESPAWN_DELAY, PLAYER_W, PLAYER_H, SFX } from "../core/Constants";
-import { PlatformRect, SteamPos } from "../data/phases";
+import { game } from "../core/Game";
+import {
+  TILE,
+  BONFIRE_HEAL_AMOUNT,
+  RESPAWN_DELAY,
+  PLAYER_W,
+  PLAYER_H,
+  SFX,
+} from "../core/Constants";
+import { PlatformRect } from "../data/phases";
 
 export abstract class PhaseScene implements Scene {
   readonly container = new Container();
@@ -34,13 +41,13 @@ export abstract class PhaseScene implements Scene {
   protected spawnX = TILE * 2;
   protected spawnY = TILE * 8;
 
-  private _respawnTimer = new Timer();
+  private _deathTimer = 0;
+  private _deathTimerRunning = false;
   private _completed = false;
   private _ready = false;
 
   constructor() {
     this.camera = new Camera(this.container);
-    this._respawnTimer.timeout.on(() => this._doRespawn());
   }
 
   abstract buildLevel(): void;
@@ -58,13 +65,12 @@ export abstract class PhaseScene implements Scene {
       this.container.addChild(this.bgSprite.pixi);
     }
 
-    // Build level
     this.buildLevel();
 
     // Spawn player
     this.player = new Player(this.spawnX, this.spawnY);
     this.container.addChild(this.player.sprite.pixi);
-    this.player.heartsChanged.on((h) => this.hud.update(h));
+    this.player.heartsChanged.on((h) => this.hud?.update(h));
     this.player.died.on(() => this._onPlayerDeath());
 
     // HUD
@@ -81,33 +87,39 @@ export abstract class PhaseScene implements Scene {
   update(dt: number): void {
     if (!this._ready) return;
 
-    // Level complete — aguarda input
+    // ---- Level complete input ----
     if (this._completed) {
-      if (input.isActionJustPressed("ui_accept")) {
-        const next = gameState.nextPhase();
-        if (next) {
-          gameState.setCurrentPhase(next);
-          window.location.reload();
-        }
+      const next = gameState.nextPhase();
+      if (input.isActionJustPressed("ui_accept") && next) {
+        game.goToPhase(next);
       }
       if (input.isActionJustPressed("restart")) {
-        gameState.setCurrentPhase(this.phaseEnum);
-        window.location.reload();
+        game.reloadPhase();
       }
       return;
     }
 
-    // Player update (física + input)
+    // ---- Death timer (frame-tied, sem setTimeout) ----
+    if (this._deathTimerRunning) {
+      this._deathTimer += dt;
+      if (this._deathTimer >= RESPAWN_DELAY) {
+        this._deathTimerRunning = false;
+        game.reloadPhase();
+        return;
+      }
+    }
+
+    // ---- Player update ----
     this.player.update(dt, this.statics, []);
 
-    // Triggers — ice damage
+    // ---- Triggers: ice ----
     for (const ice of this.iceAreas) {
       if (ice.isPlayerOn(this.player.x, this.player.y, PLAYER_W, PLAYER_H)) {
         this.player.takeDamage();
       }
     }
 
-    // Triggers — bonfire
+    // ---- Triggers: bonfire ----
     for (const b of this.bonfires) {
       if (b.isPlayerInRange(this.player.x, this.player.y)) {
         b.light(this.player.hearts);
@@ -115,57 +127,51 @@ export abstract class PhaseScene implements Scene {
       b.update(dt);
     }
 
-    // Triggers — steam machine
+    // ---- Triggers: steam machine ----
     for (const sm of this.steamMachines) {
-      if (overlap(
-        { x: this.player.x, y: this.player.y, w: PLAYER_W, h: PLAYER_H },
-        sm.zone,
-      )) {
+      if (
+        overlap(
+          { x: this.player.x, y: this.player.y, w: PLAYER_W, h: PLAYER_H },
+          sm.zone,
+        )
+      ) {
         this.player.vy = sm.applyForce(this.player.vy, dt);
       }
     }
 
-    // Camera
+    // ---- Camera ----
     this.camera.follow(this.player.x);
 
-    // Parallax background
+    // ---- Parallax background ----
     if (this.bgSprite) {
-      this.bgSprite.setPosition(
-        this.camera.x * 0.3 + 336,
-        90,
-      );
+      this.bgSprite.setPosition(this.camera.x * 0.3 + 336, 90);
     }
 
-    // Respawn timer
-    if (this._respawnTimer.isRunning) {
-      // Timer ticks internally via setTimeout
-    }
-
-    // Fall death
+    // ---- Fall death ----
     if (this.player.y > 250) {
       this.player.die();
     }
   }
 
+  // ===== Eventos =====
+
   private _onPlayerDeath(): void {
     audioManager.stopMusic();
-    this._respawnTimer.start(RESPAWN_DELAY);
+    this._deathTimer = 0;
+    this._deathTimerRunning = true;
   }
 
-  private _doRespawn(): void {
-    gameState.setCurrentPhase(this.phaseEnum);
-    window.location.reload(); // simplest — re-inicializa
-  }
-
+  /** Chamado por cada Bonfire.lit signal */
   protected onBonfireLit(): void {
-    const total = this.bonfires.length;
-    const litCount = this.bonfires.filter((b) => b.state === BonfireState.LIT).length;
-    if (litCount >= total) {
+    const litCount = this.bonfires.filter(
+      (b) => b.state === BonfireState.LIT,
+    ).length;
+    if (litCount >= this.bonfires.length) {
       this._onPhaseComplete();
       return;
     }
-    // Heal a cada fogueira acesa (igual Godot)
     this.player.heal(BONFIRE_HEAL_AMOUNT);
+    audioManager.playSfx(SFX.BONFIRE);
   }
 
   private _onPhaseComplete(): void {
@@ -182,11 +188,12 @@ export abstract class PhaseScene implements Scene {
   exit(): void {
     this._ready = false;
     this._completed = false;
-    this._respawnTimer.stop();
+    this._deathTimerRunning = false;
+    audioManager.stopMusic();
     this.player.destroy();
     for (const b of this.bonfires) b.destroy();
     for (const sm of this.steamMachines) sm.destroy();
-    this.hud.destroy();
+    this.hud?.destroy();
     this.levelComplete?.destroy();
     this.bgSprite?.destroy();
     this.container.removeChildren();
