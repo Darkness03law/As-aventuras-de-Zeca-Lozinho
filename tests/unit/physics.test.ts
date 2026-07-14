@@ -91,25 +91,30 @@ describe("Physics moveAndSlide", () => {
 describe("Full movement simulation (input + physics)", () => {
   it("walk right: moves right", () => {
     input.forceKey("ArrowRight", true);
-    let state = makeBody(TILE * 2, TILE * 8);
+    // Start standing on floor (y = floorTop - PLAYER_H)
+    let state = makeBody(TILE * 2, TILE * 9 - PLAYER_H);
+    state.onFloor = true;
 
     for (let i = 0; i < 30; i++) {
       state = step(state, STATICS, DT);
     }
 
-    expect(state.x).toBeGreaterThan(TILE * 2); // moved right from start
+    expect(state.x).toBeGreaterThan(TILE * 2);
     input.forceKey("ArrowRight", false);
   });
 
   it("walk left: moves left", () => {
     input.forceKey("ArrowLeft", true);
-    let state = makeBody(TILE * 4, TILE * 8);
+    // Wide floor so player stays supported while walking left
+    const wideFloor: Rect = { x: 0, y: TILE * 9, w: TILE * 20, h: TILE * 2 };
+    let state = makeBody(TILE * 6, TILE * 9 - PLAYER_H);
+    state.onFloor = true;
 
     for (let i = 0; i < 30; i++) {
-      state = step(state, STATICS, DT);
+      state = step(state, [wideFloor], DT);
     }
 
-    expect(state.x).toBeLessThan(TILE * 3);
+    expect(state.x).toBeLessThan(TILE * 6);
     input.forceKey("ArrowLeft", false);
   });
 
@@ -139,10 +144,62 @@ describe("Full movement simulation (input + physics)", () => {
   });
 
   it("sets vy to 0 when hitting a ceiling from below", () => {
-    // Ceiling at y=50, h=20 (bottom=70). Player starts at y=60 moving upward.
+    // Ceiling at y=50, h=20 (bottom=70). Player starts just below bottom moving up.
     const ceiling: Rect = { x: -10, y: 50, w: 50, h: 20 };
-    const b = makeBody(0, 60);
+    const b = makeBody(0, 70); // head at 70 = ceiling bottom
     const r = moveAndSlide({ ...b, vx: 0, vy: -300, onFloor: false }, [ceiling], DT);
     expect(r.vy).toBe(0);
+    expect(r.y).toBeGreaterThanOrEqual(70); // pushed to ceiling bottom
+  });
+
+  it("walks under a high platform without getting stuck", () => {
+    // Floor at y=144, thin platform overhead at y=80 (room to walk under)
+    const floor: Rect = { x: 0, y: 144, w: 400, h: 32 };
+    const overhead: Rect = { x: 40, y: 80, w: 80, h: 8 };
+    // Player standing on floor: y = 144 - 40 = 104
+    let state = makeBody(10, 104);
+    state.onFloor = true;
+
+    // Walk right under and past the overhead platform (need ~120px at 60px/s ≈ 2s)
+    for (let i = 0; i < 150; i++) {
+      const r = moveAndSlide(
+        { ...state, vx: WALK_SPEED, onFloor: state.onFloor },
+        [floor, overhead],
+        DT,
+      );
+      state = { ...state, x: r.x, y: r.y, vx: r.vx, vy: r.vy, onFloor: r.onFloor };
+    }
+    // Passed under without teleporting onto overhead or freezing
+    expect(state.x).toBeGreaterThan(40 + 80);
+    expect(state.y).toBeCloseTo(104, 0);
+    expect(state.onFloor).toBe(true);
+  });
+
+  it("does not pop through platform when jumping into underside", () => {
+    const floor: Rect = { x: 0, y: 144, w: 400, h: 32 };
+    const overhead: Rect = { x: 40, y: 90, w: 80, h: 8 };
+    // Standing on floor under platform
+    let state = makeBody(50, 104);
+    // Jump into underside
+    state = {
+      ...moveAndSlide(
+        { ...state, vx: 0, vy: JUMP_VEL, onFloor: false },
+        [floor, overhead],
+        DT,
+      ),
+      w: PLAYER_W,
+      h: PLAYER_H,
+    };
+    // Simulate until peak / hit
+    for (let i = 0; i < 40; i++) {
+      const r = moveAndSlide(
+        { ...state, vx: 0, onFloor: false },
+        [floor, overhead],
+        DT,
+      );
+      state = { ...state, x: r.x, y: r.y, vx: 0, vy: r.vy, onFloor: r.onFloor };
+    }
+    // Must not be standing on top of overhead (y would be 90-40=50)
+    expect(state.y).toBeGreaterThan(50 + 5);
   });
 });

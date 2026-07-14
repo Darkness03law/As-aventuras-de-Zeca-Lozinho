@@ -6,7 +6,6 @@ import {
   JUMP_VEL,
   PLAYER_W,
   PLAYER_H,
-  PLAYER_OFFSET_Y,
   INVINCIBILITY_TIME,
   BLINK_MIN_A,
   BLINK_MAX_A,
@@ -61,7 +60,8 @@ export class Player {
     this.x = x;
     this.y = y;
     this.sprite = new Sprite("assets/sprites/zeca_idle.png");
-    this.sprite.setPosition(x, y + PLAYER_OFFSET_Y);
+    // Sprite anchor is center — align to AABB center so feet sit on platforms
+    this.sprite.setPosition(x + PLAYER_W / 2, y + PLAYER_H / 2);
     this.sprite.setSize(PLAYER_W, PLAYER_H);
   }
 
@@ -230,7 +230,10 @@ export class Player {
       offsetX = this.facingRight ? 1 : -1;
     }
 
-    this.sprite.setPosition(this.x + offsetX, this.y + PLAYER_OFFSET_Y);
+    this.sprite.setPosition(
+      this.x + PLAYER_W / 2 + offsetX,
+      this.y + PLAYER_H / 2,
+    );
   }
 
   private _updateDeathAnimation(dt: number): void {
@@ -264,7 +267,7 @@ export class Player {
       this.x = this._deathStartX;
     }
 
-    this.sprite.setPosition(this.x, this.y + PLAYER_OFFSET_Y);
+    this.sprite.setPosition(this.x + PLAYER_W / 2, this.y + PLAYER_H / 2);
     this.sprite.setOpacity(1); // keep visible during animation
   }
 
@@ -318,7 +321,7 @@ export class Player {
     this._currentAnim = "";
     this.sprite.setOpacity(1);
     this.sprite.setTexture("assets/sprites/zeca_idle.png");
-    this.sprite.setPosition(x, y + PLAYER_OFFSET_Y);
+    this.sprite.setPosition(x + PLAYER_W / 2, y + PLAYER_H / 2);
     this.heartsChanged.emit(this.hearts);
   }
 

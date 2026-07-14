@@ -10,7 +10,6 @@ import {
   JUMP_VEL,
   PLAYER_W,
   PLAYER_H,
-  PLAYER_OFFSET_Y,
 } from "../../src/core/Constants";
 
 const FLOOR: Rect[] = [{ x: 0, y: TILE * 10, w: TILE * 20, h: TILE }];
@@ -161,12 +160,12 @@ describe("Player", () => {
     player.facingRight = true;
     input.forceKey("ShiftLeft", true);
     (player as any)._updateSprite(DT);
-    expect(player.sprite.pixi.position.x).toBe(player.x + 1);
+    expect(player.sprite.pixi.position.x).toBe(player.x + PLAYER_W / 2 + 1);
 
     input.endFrame();
     player.facingRight = false;
     (player as any)._updateSprite(DT);
-    expect(player.sprite.pixi.position.x).toBe(player.x - 1);
+    expect(player.sprite.pixi.position.x).toBe(player.x + PLAYER_W / 2 - 1);
   });
 
   it("emits heartsChanged on takeDamage", () => {
@@ -324,9 +323,9 @@ describe("Player", () => {
     expect((player as any)._jumpHeld).toBe(false);
   });
 
-  it("sprite position follows player with offset", () => {
+  it("sprite position centers on AABB so feet sit on platforms", () => {
     player.respawn(50, 60);
-    expect(player.sprite.pixi.position.x).toBe(50);
-    expect(player.sprite.pixi.position.y).toBe(60 + PLAYER_OFFSET_Y);
+    expect(player.sprite.pixi.position.x).toBe(50 + PLAYER_W / 2);
+    expect(player.sprite.pixi.position.y).toBe(60 + PLAYER_H / 2);
   });
 });

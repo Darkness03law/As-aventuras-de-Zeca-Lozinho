@@ -1,8 +1,8 @@
 // moveAndSlide custom — AABB-based, parity com Godot CharacterBody2D
-// Sub-stepping: divide dt em passos ≤ TILE/vy máx p/ evitar tunnelling
+// Resolução por velocidade evita stuck ao passar sob plataformas.
 
 import { GRAVITY, MAX_FALL_SPEED } from "./Constants";
-import { Rect, overlap, overlapAmount } from "./AABB";
+import { Rect, overlap } from "./AABB";
 
 export interface Body {
   x: number;
@@ -23,9 +23,28 @@ export interface MoveResult {
 }
 
 /**
- * Move um body cinemático contra statics com sub-stepping anti-tunnelling.
- * Resolve X, depois Y; seta onFloor se houve contato inferior.
+ * Colisão horizontal só com paredes laterais do volume sólido.
+ * Não trata como parede:
+ *  - player em cima (pés no topo)
+ *  - player por baixo (cabeça no fundo) — pode passar embaixo
+ *  - player atravessando o plano do topo (aterrissando / caindo no edge)
  */
+function isHorizontalWall(player: Rect, s: Rect): boolean {
+  const feet = player.y + player.h;
+  const head = player.y;
+  const sTop = s.y;
+  const sBot = s.y + s.h;
+
+  // Em cima
+  if (feet <= sTop + 1) return false;
+  // Por baixo — caminho livre sob a plataforma
+  if (head >= sBot - 1) return false;
+  // Atravessando o topo (cabeça ainda acima do topo) — é chão, não parede
+  if (head < sTop) return false;
+
+  return true;
+}
+
 export function moveAndSlide(
   body: Body,
   statics: Rect[],
@@ -34,52 +53,98 @@ export function moveAndSlide(
   let { x, y, vx, vy, w, h } = body;
   let onFloor = false;
 
-  // Gravidade só quando não está no chão (paridade Godot)
   if (!body.onFloor) {
     vy += GRAVITY * dt;
     vy = Math.min(vy, MAX_FALL_SPEED);
   } else if (vy > 0) {
-    vy = 0;  // zera velocidade vertical no chão
+    vy = 0;
   }
 
-  // —— Sub-stepping para Y (evita atravessar plataformas finas) ——
-  // Divide dt em sub-passos onde |vy * subDt| ≤ TILE
-  // dt = 1/60 a 1/30, vy máx = 480 → max disp = 480/30 = 16px
-  // Com MAX_FALL_SPEED=480 e dt≤1/30, um sub-passo só é suficiente
-  // Sub-passos extra p/ segurança em caso de lag (dt grande)
   let remainingDt = dt;
-  const maxStep = 16; // TILE
+  const maxStep = 16;
   while (remainingDt > 0) {
     const stepDt = Math.min(remainingDt, maxStep / Math.max(Math.abs(vy), 1));
     remainingDt -= stepDt;
 
-    // —— Move X ——
-    x += vx * stepDt;
-    const playerX: Rect = { x, y, w, h };
+    // —— Y primeiro (chão / teto) ——
+    const prevY = y;
+    const prevBottom = prevY + h;
+    const prevTop = prevY;
+    y += vy * stepDt;
+
     for (const s of statics) {
-      if (overlap(playerX, s)) {
-        const { dx } = overlapAmount(playerX, s);
-        x += dx;
-        vx = 0;
-        playerX.x = x;
+      const playerY: Rect = { x, y, w, h };
+      if (!overlap(playerY, s)) continue;
+
+      const sTop = s.y;
+      const sBot = s.y + s.h;
+
+      // Aterrissagem: vinha de cima (pés estavam em/acima do topo)
+      if (vy >= 0 && prevBottom <= sTop + 1) {
+        y = sTop - h;
+        vy = 0;
+        onFloor = true;
+        continue;
+      }
+
+      // Teto: vinha de baixo
+      if (vy < 0 && prevTop >= sBot - 1) {
+        y = sBot;
+        vy = 0;
+        continue;
+      }
+
+      // Overlap residual
+      if (vy > 0) {
+        // Se o centro está acima do topo, pousa; senão empurra pra baixo do static
+        if (prevY + h / 2 <= sTop || y < sTop) {
+          y = sTop - h;
+          vy = 0;
+          onFloor = true;
+        } else {
+          y = sBot;
+          vy = 0;
+        }
+      } else if (vy < 0) {
+        y = sBot;
+        vy = 0;
+      } else {
+        const up = y + h - sTop;
+        const down = sBot - y;
+        if (up <= down && up > 0) {
+          y = sTop - h;
+          onFloor = true;
+        } else if (down > 0) {
+          y = sBot;
+        }
       }
     }
 
-    // —— Move Y ——
-    y += vy * stepDt;
-    const playerY: Rect = { x, y, w, h };
-    for (const s of statics) {
-      if (overlap(playerY, s)) {
-        const { dy } = overlapAmount(playerY, s);
-        y += dy;
-        // Detecta contato com o chão (inclusive encosto exato)
-        if (dy < 0 || (dy === 0 && y + h === s.y && vy >= 0)) {
-          onFloor = true;
-        }
-        if (dy > 0) {
+    // Snap de chão
+    if (!onFloor && vy >= 0) {
+      for (const s of statics) {
+        const feet = y + h;
+        if (feet >= s.y && feet <= s.y + 3 && x + w > s.x && x < s.x + s.w) {
+          y = s.y - h;
           vy = 0;
+          onFloor = true;
+          break;
         }
-        playerY.y = y;
+      }
+    }
+
+    // —— X depois (paredes) ——
+    if (vx !== 0) {
+      x += vx * stepDt;
+      const playerX: Rect = { x, y, w, h };
+      for (const s of statics) {
+        if (!overlap(playerX, s)) continue;
+        if (!isHorizontalWall(playerX, s)) continue;
+
+        if (vx > 0) x = s.x - w;
+        else x = s.x + s.w;
+        vx = 0;
+        playerX.x = x;
       }
     }
   }
