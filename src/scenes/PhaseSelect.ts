@@ -9,12 +9,12 @@ import { audioManager } from "../state/AudioManager";
 import { gameState, Phase } from "../state/GameState";
 import { SFX } from "../core/Constants";
 
-// VBox original Godot: offset_left=80, offset_top=55, 2 cards 160×40
-const CARD_X = 160; // center X do VBox (80 + 160/2)
-const CARD1_Y = 75; // center Y do card1 = offset_top(55) + half_h(20)
-const CARD2_Y = 125; // card2 = card1_y + 40 + spacing(10)
-const CARD_W = 160;
-const CARD_H = 40;
+// Posições detectadas no bg_phase_select.png
+const CARD_X = 166; // centro X dos cards
+const CARD1_Y = 67; // centro Y do card 1 (MONTES GELADOS)
+const CARD2_Y = 112; // centro Y do card 2 (FABRICA CONGELADA)
+const CARD_W = 120; // largura da área clicável
+const CARD_H = 20; // altura da área clicável
 
 const CARD_POSITIONS: { y: number; phase: Phase }[] = [
   { y: CARD1_Y, phase: Phase.MONTES_GELADOS },

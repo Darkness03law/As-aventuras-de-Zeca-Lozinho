@@ -5,6 +5,8 @@ type ActionMap = Record<string, string[]>; // action name → key codes
 const ACTIONS: ActionMap = {
   move_left: ["ArrowLeft", "KeyA"],
   move_right: ["ArrowRight", "KeyD"],
+  move_up: ["ArrowUp", "KeyW"],
+  move_down: ["ArrowDown", "KeyS"],
   jump: ["Space", "ArrowUp", "KeyW"],
   run: ["ShiftLeft", "ShiftRight"],
   ui_accept: ["Space", "Enter"],
