@@ -1,9 +1,13 @@
 // Port of test_game_state.gd (12 tests)
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { gameState, Phase, PHASE_ORDER } from "../../src/state/GameState";
 
 beforeEach(() => {
   gameState.reset();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("GameState", () => {
@@ -70,5 +74,106 @@ describe("GameState", () => {
     gameState.completePhase(Phase.MONTES_GELADOS);
     gameState.completePhase(Phase.FABRICA_CONGELADA);
     expect(gameState.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(true);
+  });
+
+  it("loads saved progress from localStorage", async () => {
+    const store: Record<string, string> = {
+      zecalozinho_save: JSON.stringify({
+        highestUnlocked: 1,
+        completedPhases: ["montes_gelados"],
+      }),
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(true);
+    expect(fresh.isPhaseCompleted(Phase.MONTES_GELADOS)).toBe(true);
+  });
+
+  it("handles empty localStorage gracefully", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isUnlocked(Phase.MONTES_GELADOS)).toBe(true);
+    expect(fresh.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(false);
+  });
+
+  it("filters invalid phase strings when loading", async () => {
+    const store: Record<string, string> = {
+      zecalozinho_save: JSON.stringify({
+        highestUnlocked: 0,
+        completedPhases: ["montes_gelados", "invalid_phase"],
+      }),
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isPhaseCompleted(Phase.MONTES_GELADOS)).toBe(true);
+    expect(fresh.isPhaseCompleted("invalid_phase" as any)).toBe(false);
+  });
+
+  it("ignores corrupted localStorage data", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => "not valid json",
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isUnlocked(Phase.MONTES_GELADOS)).toBe(true);
+    expect(fresh.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(false);
+  });
+
+  it("loads save data with missing highestUnlocked", async () => {
+    const store: Record<string, string> = {
+      zecalozinho_save: JSON.stringify({
+        completedPhases: ["montes_gelados"],
+      }),
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isPhaseCompleted(Phase.MONTES_GELADOS)).toBe(true);
+    expect(fresh.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(false);
+  });
+
+  it("loads save data with missing completedPhases", async () => {
+    const store: Record<string, string> = {
+      zecalozinho_save: JSON.stringify({
+        highestUnlocked: 1,
+      }),
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    vi.resetModules();
+    const { gameState: fresh } = await import("../../src/state/GameState");
+    expect(fresh.isUnlocked(Phase.FABRICA_CONGELADA)).toBe(true);
+    expect(fresh.isPhaseCompleted(Phase.MONTES_GELADOS)).toBe(false);
+  });
+
+  it("canGoCredits returns true when fabrica is current and completed", () => {
+    gameState.setCurrentPhase(Phase.FABRICA_CONGELADA);
+    expect(gameState.canGoCredits()).toBe(false);
+    gameState.completePhase(Phase.FABRICA_CONGELADA);
+    expect(gameState.canGoCredits()).toBe(true);
   });
 });

@@ -1,14 +1,17 @@
 {
   "packages": [
     "nodejs_22",
-    "typescript"
+    "typescript",
+    "ffmpeg@latest",
+    "opencv@latest",
+    "python312Packages.imageio@latest"
   ],
   "shell": {
     "init_hook": [],
     "scripts": {
-      "dev": "npm run dev",
+      "dev":   "npm run dev",
       "build": "npm run build",
-      "test": "npm run test"
+      "test":  "npm run test"
     }
   }
 }

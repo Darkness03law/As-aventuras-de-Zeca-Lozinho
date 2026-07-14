@@ -5,7 +5,7 @@ import { initRenderer, getTicker } from "./render/Renderer";
 import { game } from "./core/Game";
 import { audioManager } from "./state/AudioManager";
 
-// Lista exata dos 33 sprites (evita flicker no primeiro carregamento)
+// Lista exata dos sprites (evita flicker no primeiro carregamento)
 const SPRITES: string[] = [
   "arrow_right",
   "bg_factory",
@@ -35,11 +35,39 @@ const SPRITES: string[] = [
   "zeca_death_1",
   "zeca_death_2",
   "zeca_death_3",
+  "zeca_death_4",
+  "zeca_death_5",
+  "zeca_death_6",
+  "zeca_death_7",
+  "zeca_death_8",
+  "zeca_death_9",
+  "zeca_death_10",
+  "zeca_death_11",
+  "zeca_death_12",
+  "zeca_death_13",
   "zeca_fall",
   "zeca_idle",
+  "zeca_idle_0",
+  "zeca_idle_1",
+  "zeca_idle_2",
+  "zeca_idle_3",
+  "zeca_idle_4",
+  "zeca_idle_5",
+  "zeca_idle_6",
+  "zeca_idle_7",
   "zeca_jump",
+  "zeca_jump_0",
+  "zeca_jump_1",
+  "zeca_jump_2",
+  "zeca_jump_3",
   "zeca_run_0",
   "zeca_run_1",
+  "zeca_run_2",
+  "zeca_run_3",
+  "zeca_walk_0",
+  "zeca_walk_1",
+  "zeca_walk_2",
+  "zeca_walk_3",
 ].map((n) => `assets/sprites/${n}.png`);
 
 async function main() {

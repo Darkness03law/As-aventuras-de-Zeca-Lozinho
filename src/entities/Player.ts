@@ -8,7 +8,6 @@ import {
   PLAYER_H,
   PLAYER_OFFSET_Y,
   INVINCIBILITY_TIME,
-  RUN_FRAME_TIME,
   BLINK_MIN_A,
   BLINK_MAX_A,
   BLINK_INTERVAL,
@@ -46,15 +45,15 @@ export class Player {
   private _jumpHeld = false;
   private _idleTimer = 0;
 
+  // Animation state
+  private _currentAnim = "";
+
   // Death animation
   private _deathTimer = 0;
   private _deathFrame = 0;
-  private _deathSprites = [
-    "assets/sprites/zeca_death_0.png",
-    "assets/sprites/zeca_death_1.png",
-    "assets/sprites/zeca_death_2.png",
-    "assets/sprites/zeca_death_3.png",
-  ];
+  private _deathSprites = Array.from({ length: 14 }, (_, i) =>
+    `assets/sprites/zeca_death_${i}.png`,
+  );
   private _deathStartX = 0;
   private _deathStartY = 0;
 
@@ -139,6 +138,7 @@ export class Player {
 
     // Animação sprite
     this._updateSprite(dt);
+    this.sprite.updateAnimation(dt);
   }
 
   private _updateSprite(dt: number): void {
@@ -158,48 +158,69 @@ export class Player {
     }
 
     const absVx = Math.abs(this.vx);
+    let targetAnim = "";
 
     if (!this.onFloor) {
       // Airborne
-      this.sprite.setTexture(
-        this.vy < 0
-          ? "assets/sprites/zeca_jump.png"
-          : "assets/sprites/zeca_fall.png",
-      );
-      this._idleTimer = 0;
-    } else if (absVx > 0) {
-      // Moving on ground — walk vs run frame rate
-      const isRunning = input.isActionPressed("run");
-      const frameTime = isRunning ? 0.1 : RUN_FRAME_TIME;
-
-      if (isRunning) {
-        this.sprite.setAnimation(
-          ["assets/sprites/zeca_run_0.png", "assets/sprites/zeca_run_1.png"],
-          frameTime,
-        );
-      } else {
-        this.sprite.setAnimation(
-          [
-            "assets/sprites/zeca_walk_0.png",
-            "assets/sprites/zeca_walk_1.png",
-            "assets/sprites/zeca_walk_2.png",
-            "assets/sprites/zeca_walk_3.png",
-          ],
-          frameTime,
+      targetAnim = this.vy < 0 ? "jump" : "fall";
+      if (this._currentAnim !== targetAnim) {
+        this._currentAnim = targetAnim;
+        this.sprite.setTexture(
+          this.vy < 0
+            ? "assets/sprites/zeca_jump.png"
+            : "assets/sprites/zeca_fall.png",
         );
       }
       this._idleTimer = 0;
+    } else if (absVx > 0) {
+      // Moving on ground — walk vs run
+      const isRunning = input.isActionPressed("run");
+      targetAnim = isRunning ? "run" : "walk";
+
+      if (this._currentAnim !== targetAnim) {
+        this._currentAnim = targetAnim;
+        if (isRunning) {
+          this.sprite.setAnimation(
+            [
+              "assets/sprites/zeca_run_0.png",
+              "assets/sprites/zeca_run_1.png",
+              "assets/sprites/zeca_run_2.png",
+              "assets/sprites/zeca_run_3.png",
+            ],
+            0.09,
+          );
+        } else {
+          this.sprite.setAnimation(
+            [
+              "assets/sprites/zeca_walk_0.png",
+              "assets/sprites/zeca_walk_1.png",
+              "assets/sprites/zeca_walk_2.png",
+              "assets/sprites/zeca_walk_3.png",
+            ],
+            0.11,
+          );
+        }
+      }
+      this._idleTimer = 0;
     } else {
-      // Idle — flame flicker from video
-      this.sprite.setAnimation(
-        [
-          "assets/sprites/zeca_idle_0.png",
-          "assets/sprites/zeca_idle_1.png",
-          "assets/sprites/zeca_idle_2.png",
-          "assets/sprites/zeca_idle_3.png",
-        ],
-        0.15,
-      );
+      // Idle — flame flicker
+      targetAnim = "idle";
+      if (this._currentAnim !== targetAnim) {
+        this._currentAnim = targetAnim;
+        this.sprite.setAnimation(
+          [
+            "assets/sprites/zeca_idle_0.png",
+            "assets/sprites/zeca_idle_1.png",
+            "assets/sprites/zeca_idle_2.png",
+            "assets/sprites/zeca_idle_3.png",
+            "assets/sprites/zeca_idle_4.png",
+            "assets/sprites/zeca_idle_5.png",
+            "assets/sprites/zeca_idle_6.png",
+            "assets/sprites/zeca_idle_7.png",
+          ],
+          0.14,
+        );
+      }
       this._idleTimer += dt * 2;
     }
 
@@ -215,9 +236,10 @@ export class Player {
   private _updateDeathAnimation(dt: number): void {
     this._deathTimer += dt;
 
-    // Cycle through death sprites (4 frames over 0.6s)
-    const frameTime = 0.15; // 0.6s / 4 frames
-    const newFrame = Math.min(3, Math.floor(this._deathTimer / frameTime));
+    // Cycle through all available death sprites (~1.5-2.0s total)
+    const frameTime = 0.12;
+    const lastFrame = this._deathSprites.length - 1;
+    const newFrame = Math.min(lastFrame, Math.floor(this._deathTimer / frameTime));
     if (newFrame !== this._deathFrame) {
       this._deathFrame = newFrame;
       this.sprite.setTexture(this._deathSprites[this._deathFrame]);
@@ -293,6 +315,7 @@ export class Player {
     this._deathTimer = 0;
     this._deathFrame = 0;
     this._idleTimer = 0;
+    this._currentAnim = "";
     this.sprite.setOpacity(1);
     this.sprite.setTexture("assets/sprites/zeca_idle.png");
     this.sprite.setPosition(x, y + PLAYER_OFFSET_Y);

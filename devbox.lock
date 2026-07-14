@@ -1,6 +1,154 @@
 {
   "lockfile_version": "1",
   "packages": {
+    "ffmpeg@latest": {
+      "last_modified": "2026-07-05T01:29:37Z",
+      "resolved": "github:NixOS/nixpkgs/6edbf1a6a03e75886a6609c088801a0856449e88#ffmpeg",
+      "source": "devbox-search",
+      "version": "8.1.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/l0c20b9wh81cak8nnk4pwxwhhsp577l4-ffmpeg-8.1.1-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/vm237ccn54k0x5qwymf9xjwh7nph2h8k-ffmpeg-8.1.1-man",
+              "default": true
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/9bkyz9j3lcn8jb28mz1g8a4l1jhkd1f1-ffmpeg-8.1.1-doc"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/jliy906yi93mxgys7sqgd3anl490j4fi-ffmpeg-8.1.1-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/i50jrlq4sw4kn9z2liiadv77h4xak889-ffmpeg-8.1.1"
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/xgb9780rjpbw7702y4ycg01zbzf4jb7s-ffmpeg-8.1.1-data"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/d3zpgpzialyiv78b139m890gaa7hgsc0-ffmpeg-8.1.1-dev"
+            }
+          ],
+          "store_path": "/nix/store/l0c20b9wh81cak8nnk4pwxwhhsp577l4-ffmpeg-8.1.1-bin"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/lm7aikd8jbm6hhxih8kwrmni01rgckk1-ffmpeg-8.1.1-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/pwds4xbh51qllvy69pd4z0dw1kj5wzzg-ffmpeg-8.1.1-man",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/x149ijysxai9dfb2h1hi68v3c5d6n7nl-ffmpeg-8.1.1-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/840qf0mzkdvrd3xfq6kgdc1hkjxc40kl-ffmpeg-8.1.1-doc"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/glzzn6yqshd69cw795fwsivbnfm51hzj-ffmpeg-8.1.1-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/2zlidx3zsxrn04yrnb0hgfgx4y34m66m-ffmpeg-8.1.1"
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/02b61f6x23kxjdf4fmbvcimj2n568p3z-ffmpeg-8.1.1-data"
+            }
+          ],
+          "store_path": "/nix/store/lm7aikd8jbm6hhxih8kwrmni01rgckk1-ffmpeg-8.1.1-bin"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/l3vj6msfhnhz88cn80vzjzvb5wy7mbyh-ffmpeg-8.1.1-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/hizjzb0rsg89cw5vjk99yb94vs4jqbyy-ffmpeg-8.1.1-man",
+              "default": true
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/1rjnnsnkj8iyq24dvvvpci6pgdcgaqrr-ffmpeg-8.1.1-data"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/x2kv93yfmbnqr5m9i8kzpswp7c3698gx-ffmpeg-8.1.1-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/42hwfxx0dxc0j43bs6761p2n5i5dmzx8-ffmpeg-8.1.1-doc"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/3z0gbnn9k7n562r8pqvpzlw2a1fmgl8r-ffmpeg-8.1.1-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/wr163wqpwzbyj8bwmn0xgwdxwhqxgsza-ffmpeg-8.1.1"
+            }
+          ],
+          "store_path": "/nix/store/l3vj6msfhnhz88cn80vzjzvb5wy7mbyh-ffmpeg-8.1.1-bin"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/jfnnrn72slgs4ryx4g09lb97r193xddp-ffmpeg-8.1.1-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/5jmxk2dc87b03a5wxrwipsl4i8gn1sd9-ffmpeg-8.1.1-man",
+              "default": true
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/xp0q8rq7yx9xclzq05hf1kfzg5b2b3s1-ffmpeg-8.1.1-doc"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/9sbhlnp3pc0rbammkdgz4r9sl4dwb8jm-ffmpeg-8.1.1-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/by3i5wg6xh6ycskix22dz36qs3wvgmv1-ffmpeg-8.1.1"
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/50jahvv3gz6awqi0vh90sbyz894j95xh-ffmpeg-8.1.1-data"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/rqzfp09y7xgz03ci1l6xpzmpjh3vfca9-ffmpeg-8.1.1-dev"
+            }
+          ],
+          "store_path": "/nix/store/jfnnrn72slgs4ryx4g09lb97r193xddp-ffmpeg-8.1.1-bin"
+        }
+      }
+    },
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
       "last_modified": "2026-07-05T19:27:47Z",
       "resolved": "github:NixOS/nixpkgs/f205b5574fd0cb7da5b702a2da51507b7f4fdd1b?lastModified=1783279667&narHash=sha256-%2FNAkDSsve%2BGNM0Bt6tleJdCGfsTlK89nPjkVOzZMo0s%3D"
@@ -17,6 +165,150 @@
               "default": true
             }
           ]
+        }
+      }
+    },
+    "opencv@latest": {
+      "last_modified": "2026-07-05T19:27:47Z",
+      "resolved": "github:NixOS/nixpkgs/f205b5574fd0cb7da5b702a2da51507b7f4fdd1b#opencv",
+      "source": "devbox-search",
+      "version": "4.13.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/5iqakrxr91nzf0s0myjmddlvacm5qnil-opencv-4.13.0",
+              "default": true
+            },
+            {
+              "name": "package_tests",
+              "path": "/nix/store/ihz9qbxkm3cb69v5apc72k7qimhl0ak8-opencv-4.13.0-package_tests"
+            },
+            {
+              "name": "cxxdev",
+              "path": "/nix/store/9340h7cf1v8x1y1k6z99155bhcx524dc-opencv-4.13.0-cxxdev"
+            }
+          ],
+          "store_path": "/nix/store/5iqakrxr91nzf0s0myjmddlvacm5qnil-opencv-4.13.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/gn7k0iymsa4ji68cqbwdcihqkpvq0x9j-opencv-4.13.0",
+              "default": true
+            },
+            {
+              "name": "cxxdev",
+              "path": "/nix/store/jqv7kiv5f7qbf90jm99hx8y1nhibfd1d-opencv-4.13.0-cxxdev"
+            },
+            {
+              "name": "package_tests",
+              "path": "/nix/store/l5ay4aj795qk867jvvxh2ayjn5xmvac2-opencv-4.13.0-package_tests"
+            }
+          ],
+          "store_path": "/nix/store/gn7k0iymsa4ji68cqbwdcihqkpvq0x9j-opencv-4.13.0"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/qn5vn9zg3d4i0i4jdswg3rip1sihfp2i-opencv-4.13.0",
+              "default": true
+            },
+            {
+              "name": "cxxdev",
+              "path": "/nix/store/fxdksxscdmjvx1rinka3lb680g1gl7jq-opencv-4.13.0-cxxdev"
+            },
+            {
+              "name": "package_tests",
+              "path": "/nix/store/ad1nyviy08g65k48sz2maiayf7m08gxz-opencv-4.13.0-package_tests"
+            }
+          ],
+          "store_path": "/nix/store/qn5vn9zg3d4i0i4jdswg3rip1sihfp2i-opencv-4.13.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/wgaswxg3pk5hrp5qplh4bxbcq1qz13cl-opencv-4.13.0",
+              "default": true
+            },
+            {
+              "name": "cxxdev",
+              "path": "/nix/store/7ylc46pi0yn7hbmwjj47n37n2akh0div-opencv-4.13.0-cxxdev"
+            },
+            {
+              "name": "package_tests",
+              "path": "/nix/store/q9psvf8wb55kfx98z8wl9ph3fvvaydq9-opencv-4.13.0-package_tests"
+            }
+          ],
+          "store_path": "/nix/store/wgaswxg3pk5hrp5qplh4bxbcq1qz13cl-opencv-4.13.0"
+        }
+      }
+    },
+    "python312Packages.imageio@latest": {
+      "last_modified": "2025-12-15T04:22:15Z",
+      "resolved": "github:NixOS/nixpkgs/09b8fda8959d761445f12b55f380d90375a1d6bb#python312Packages.imageio",
+      "source": "devbox-search",
+      "version": "2.37.2",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fdxm0slgi24lmimsxr2vkqcp14a8pq49-python3.12-imageio-2.37.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/5cvnpr4i00alcjv8jpkfl4hsyiwcfqkr-python3.12-imageio-2.37.2-dist"
+            }
+          ],
+          "store_path": "/nix/store/fdxm0slgi24lmimsxr2vkqcp14a8pq49-python3.12-imageio-2.37.2"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/dk47s7bic50ag99149xf2mwggnbyvscg-python3.12-imageio-2.37.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/bdlkxqa6mc7psjryk9w23yz1a9s10n3a-python3.12-imageio-2.37.2-dist"
+            }
+          ],
+          "store_path": "/nix/store/dk47s7bic50ag99149xf2mwggnbyvscg-python3.12-imageio-2.37.2"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/z6q9wgrkcxw4cpasnrn312hbd1dhybaw-python3.12-imageio-2.37.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/hs8x8izlffs7n7a02ffy975f3v9srjq6-python3.12-imageio-2.37.2-dist"
+            }
+          ],
+          "store_path": "/nix/store/z6q9wgrkcxw4cpasnrn312hbd1dhybaw-python3.12-imageio-2.37.2"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/n89nw511m1w5nacjjjjbaz8vhj5kbzaa-python3.12-imageio-2.37.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/7dhsd4frfpp4xxhsyqncabwdb9nbs82i-python3.12-imageio-2.37.2-dist"
+            }
+          ],
+          "store_path": "/nix/store/n89nw511m1w5nacjjjjbaz8vhj5kbzaa-python3.12-imageio-2.37.2"
         }
       }
     },

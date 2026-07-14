@@ -137,4 +137,12 @@ describe("Full movement simulation (input + physics)", () => {
     }
     expect(b.vy).toBeLessThanOrEqual(MAX_FALL_SPEED + 1);
   });
+
+  it("sets vy to 0 when hitting a ceiling from below", () => {
+    // Ceiling at y=50, h=20 (bottom=70). Player starts at y=60 moving upward.
+    const ceiling: Rect = { x: -10, y: 50, w: 50, h: 20 };
+    const b = makeBody(0, 60);
+    const r = moveAndSlide({ ...b, vx: 0, vy: -300, onFloor: false }, [ceiling], DT);
+    expect(r.vy).toBe(0);
+  });
 });
