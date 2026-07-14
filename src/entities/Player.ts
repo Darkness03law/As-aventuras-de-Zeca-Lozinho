@@ -178,12 +178,15 @@ export class Player {
       );
       this._idleTimer = 0;
     } else {
-      // Idle — subtle breathing effect
-      this.sprite.setTexture("assets/sprites/zeca_idle.png");
-      if (!this.invincible) {
-        const breathe = 0.95 + Math.sin(this._idleTimer) * 0.05;
-        this.sprite.setOpacity(breathe);
-      }
+      // Idle — flame flicker animation
+      this.sprite.setAnimation(
+        [
+          "assets/sprites/zeca_idle_0.png",
+          "assets/sprites/zeca_idle_1.png",
+          "assets/sprites/zeca_idle_2.png",
+        ],
+        0.2,
+      );
       this._idleTimer += dt * 2;
     }
 
