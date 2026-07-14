@@ -101,6 +101,12 @@ describe("generateMontesLevel", () => {
     expect(level.bonfires[0]!.y).toBe(TILE * 9 - BONFIRE_H);
   });
 
+  it("second bonfire sits on snow top and is fully visible", () => {
+    const level = generateMontesLevel(mulberry32(7));
+    expect(level.bonfires[1]!.y).toBe(2 * TILE - BONFIRE_H);
+    expect(level.bonfires[1]!.y).toBeGreaterThanOrEqual(0);
+  });
+
   it("first bonfire is before first floating platform", () => {
     for (let seed = 0; seed < 20; seed++) {
       const level = generateMontesLevel(mulberry32(seed * 3 + 1));
@@ -178,7 +184,7 @@ describe("generateMontesLevel", () => {
     };
     const goal: PlatformRect = {
       x: 48 * TILE,
-      y: 1 * TILE,
+      y: 2 * TILE,
       w: 8 * TILE,
       h: TILE,
       type: "snow",

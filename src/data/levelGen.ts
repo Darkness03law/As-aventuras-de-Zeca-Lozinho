@@ -542,7 +542,7 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
   const platforms: PlatformRect[] = [...bounds(), ...montesFloor()];
 
   const snowX = 48;
-  const snowY = 1;
+  const snowY = 2;
   const snowW = 8;
   const snowH = 7;
 
@@ -681,7 +681,7 @@ function generateMontesFallback(): MontesLevel {
   }
   platforms.push({
     x: 48 * TILE,
-    y: 1 * TILE,
+    y: 2 * TILE,
     w: 8 * TILE,
     h: 7 * TILE,
     type: "snow",
@@ -690,7 +690,7 @@ function generateMontesFallback(): MontesLevel {
     platforms,
     bonfires: [
       { x: TILE * 6, y: TILE * 9 - BONFIRE_H },
-      { x: TILE * 51, y: 1 * TILE - BONFIRE_H },
+      { x: TILE * 51, y: 2 * TILE - BONFIRE_H },
     ],
   };
 }
@@ -777,7 +777,7 @@ export function generateFabricaLevel(rng: Rng = Math.random): FabricaLevel {
   const bonfires: BonfirePos[] = [
     { x: TILE * firstBonfireX, y: TILE * 9 - BONFIRE_H },
     { x: TILE * 22, y: TILE * 9 - BONFIRE_H },
-    { x: TILE * 51, y: TILE * 4 - BONFIRE_H },
+    { x: TILE * 51, y: endY * TILE - BONFIRE_H },
   ];
 
   const steam: SteamPos[] = [
@@ -857,7 +857,7 @@ function generateFabricaFallback(): FabricaLevel {
     bonfires: [
       { x: TILE * 6, y: TILE * 9 - BONFIRE_H },
       { x: TILE * 22, y: TILE * 9 - BONFIRE_H },
-      { x: TILE * 51, y: TILE * 4 - BONFIRE_H },
+      { x: TILE * 51, y: 5 * TILE - BONFIRE_H },
     ],
     steam: [
       { x: TILE * 14, y: TILE * 8, hot: true },

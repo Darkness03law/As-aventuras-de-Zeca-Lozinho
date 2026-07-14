@@ -156,8 +156,8 @@ describe("Full movement simulation (input + physics)", () => {
     // Floor at y=144, thin platform overhead at y=80 (room to walk under)
     const floor: Rect = { x: 0, y: 144, w: 400, h: 32 };
     const overhead: Rect = { x: 40, y: 80, w: 80, h: 8 };
-    // Player standing on floor: y = 144 - 40 = 104
-    let state = makeBody(10, 104);
+    // Player standing on floor: y = 144 - PLAYER_H = 124
+    let state = makeBody(10, 124);
     state.onFloor = true;
 
     // Walk right under and past the overhead platform (need ~120px at 60px/s ≈ 2s)
@@ -171,7 +171,7 @@ describe("Full movement simulation (input + physics)", () => {
     }
     // Passed under without teleporting onto overhead or freezing
     expect(state.x).toBeGreaterThan(40 + 80);
-    expect(state.y).toBeCloseTo(104, 0);
+    expect(state.y).toBeCloseTo(124, 0);
     expect(state.onFloor).toBe(true);
   });
 
@@ -179,7 +179,7 @@ describe("Full movement simulation (input + physics)", () => {
     const floor: Rect = { x: 0, y: 144, w: 400, h: 32 };
     const overhead: Rect = { x: 40, y: 90, w: 80, h: 8 };
     // Standing on floor under platform
-    let state = makeBody(50, 104);
+    let state = makeBody(50, 124);
     // Jump into underside
     state = {
       ...moveAndSlide(

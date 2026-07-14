@@ -1,5 +1,6 @@
 // Fase Montes Gelados — plataformas geradas com path de pulo garantido
 
+import { Container } from "pixi.js";
 import { PhaseScene } from "./PhaseScene";
 import { Bonfire } from "../entities/Bonfire";
 import { IceArea } from "../entities/IceArea";
@@ -7,6 +8,42 @@ import { Sprite } from "../render/Sprite";
 import { Phase } from "../state/GameState";
 import { TILE, PLAYER_H } from "../core/Constants";
 import { generateMontesLevel } from "../data/levelGen";
+import type { PlatformRect } from "../data/phases";
+
+function addPlatformSprite(container: Container, p: PlatformRect): void {
+  if (p.type === "snow") {
+    for (let ty = 0; ty < p.h; ty += TILE) {
+      for (let tx = 0; tx < p.w; tx += TILE) {
+        const tw = Math.min(TILE, p.w - tx);
+        const th = Math.min(TILE, p.h - ty);
+        const texPath =
+          ty === 0
+            ? "assets/sprites/tile_snow_slope.png"
+            : "assets/sprites/tile_metal.png";
+        const s = new Sprite(texPath);
+        s.setPosition(p.x + tx + tw / 2, p.y + ty + th / 2);
+        s.setSize(tw, th);
+        container.addChild(s.pixi);
+      }
+    }
+    return;
+  }
+
+  const texPath =
+    p.type === "ice"
+      ? "assets/sprites/tile_ice.png"
+      : "assets/sprites/tile_metal.png";
+  for (let ty = 0; ty < p.h; ty += TILE) {
+    for (let tx = 0; tx < p.w; tx += TILE) {
+      const tw = Math.min(TILE, p.w - tx);
+      const th = Math.min(TILE, p.h - ty);
+      const s = new Sprite(texPath);
+      s.setPosition(p.x + tx + tw / 2, p.y + ty + th / 2);
+      s.setSize(tw, th);
+      container.addChild(s.pixi);
+    }
+  }
+}
 
 export class MontesGelados extends PhaseScene {
   constructor() {
@@ -22,14 +59,7 @@ export class MontesGelados extends PhaseScene {
 
     for (const p of level.platforms) {
       if (p.type !== "wall") {
-        let texPath = "assets/sprites/tile_metal.png";
-        if (p.type === "ice") texPath = "assets/sprites/tile_ice.png";
-        else if (p.type === "snow") texPath = "assets/sprites/tile_snow_slope.png";
-
-        const s = new Sprite(texPath);
-        s.setPosition(p.x + p.w / 2, p.y + p.h / 2);
-        s.setSize(p.w, p.h);
-        this.container.addChild(s.pixi);
+        addPlatformSprite(this.container, p);
       }
 
       if (p.type === "ice") {

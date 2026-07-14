@@ -10,6 +10,8 @@ import {
   JUMP_VEL,
   PLAYER_W,
   PLAYER_H,
+  PLAYER_SPRITE_W,
+  PLAYER_SPRITE_H,
 } from "../../src/core/Constants";
 
 const FLOOR: Rect[] = [{ x: 0, y: TILE * 10, w: TILE * 20, h: TILE }];
@@ -38,8 +40,8 @@ describe("Player", () => {
     expect(p.y).toBe(200);
     expect(p.w).toBe(PLAYER_W);
     expect(p.h).toBe(PLAYER_H);
-    expect(p.sprite.pixi.width).toBe(PLAYER_W);
-    expect(p.sprite.pixi.height).toBe(PLAYER_H);
+    expect(p.sprite.pixi.width).toBe(PLAYER_SPRITE_W);
+    expect(p.sprite.pixi.height).toBe(PLAYER_SPRITE_H);
   });
 
   it("faces right when moving right", () => {
@@ -323,9 +325,11 @@ describe("Player", () => {
     expect((player as any)._jumpHeld).toBe(false);
   });
 
-  it("sprite position centers on AABB so feet sit on platforms", () => {
+  it("sprite position aligns collision feet with sprite feet", () => {
     player.respawn(50, 60);
     expect(player.sprite.pixi.position.x).toBe(50 + PLAYER_W / 2);
-    expect(player.sprite.pixi.position.y).toBe(60 + PLAYER_H / 2);
+    expect(player.sprite.pixi.position.y).toBe(
+      60 + PLAYER_H - PLAYER_SPRITE_H / 2,
+    );
   });
 });
