@@ -11,10 +11,10 @@ import { SFX } from "../core/Constants";
 
 // Posições detectadas no bg_phase_select.png
 const CARD_X = 166; // centro X dos cards
-const CARD1_Y = 65; // centro do card 1 (MONTES GELADOS)
-const CARD2_Y = 112; // centro do card 2 (FABRICA CONGELADA)
+const CARD1_Y = 78; // centro do card 1 (MONTES GELADOS) - ajustado para baixo
+const CARD2_Y = 126; // centro do card 2 (FABRICA CONGELADA) - ajustado para baixo
 const CARD_W = 119; // largura do card (borda x=107-225)
-const CARD_H = 43; // altura do card (borda y=57-99)
+const CARD_H = 43; // altura do card
 
 const CARD_POSITIONS: { y: number; phase: Phase }[] = [
   { y: CARD1_Y, phase: Phase.MONTES_GELADOS },
