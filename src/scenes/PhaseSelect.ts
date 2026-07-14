@@ -10,12 +10,11 @@ import { gameState, Phase } from "../state/GameState";
 import { SFX } from "../core/Constants";
 
 // Posições detectadas no bg_phase_select.png
-// Texto concentrado na parte superior de cada card
 const CARD_X = 166; // centro X dos cards
-const CARD1_Y = 68; // centro do texto "MONTES GELADOS" (y≈62-65)
-const CARD2_Y = 115; // centro do texto "FABRICA CONGELADA" (y≈106-114)
+const CARD1_Y = 65; // centro do card 1 (MONTES GELADOS)
+const CARD2_Y = 112; // centro do card 2 (FABRICA CONGELADA)
 const CARD_W = 119; // largura do card (borda x=107-225)
-const CARD_H = 30; // altura para cobrir o texto + margem
+const CARD_H = 43; // altura do card (borda y=57-99)
 
 const CARD_POSITIONS: { y: number; phase: Phase }[] = [
   { y: CARD1_Y, phase: Phase.MONTES_GELADOS },
