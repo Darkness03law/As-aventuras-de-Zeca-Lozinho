@@ -190,14 +190,19 @@ export class Player {
       }
       this._idleTimer = 0;
     } else {
-      // Idle — flame flicker animation
+      // Idle — flame flicker with blinking
       this.sprite.setAnimation(
         [
           "assets/sprites/zeca_idle_0.png",
           "assets/sprites/zeca_idle_1.png",
           "assets/sprites/zeca_idle_2.png",
+          "assets/sprites/zeca_idle_3.png",
+          "assets/sprites/zeca_idle_4.png",
+          "assets/sprites/zeca_idle_5.png",
+          "assets/sprites/zeca_idle_6.png",
+          "assets/sprites/zeca_idle_7.png",
         ],
-        0.2,
+        0.12,  // Faster animation for lively flame
       );
       this._idleTimer += dt * 2;
     }
