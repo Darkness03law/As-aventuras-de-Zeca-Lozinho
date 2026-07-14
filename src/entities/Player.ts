@@ -172,10 +172,22 @@ export class Player {
       const isRunning = input.isActionPressed("run");
       const frameTime = isRunning ? 0.1 : RUN_FRAME_TIME;
 
-      this.sprite.setAnimation(
-        ["assets/sprites/zeca_run_0.png", "assets/sprites/zeca_run_1.png"],
-        frameTime,
-      );
+      if (isRunning) {
+        this.sprite.setAnimation(
+          ["assets/sprites/zeca_run_0.png", "assets/sprites/zeca_run_1.png"],
+          frameTime,
+        );
+      } else {
+        this.sprite.setAnimation(
+          [
+            "assets/sprites/zeca_walk_0.png",
+            "assets/sprites/zeca_walk_1.png",
+            "assets/sprites/zeca_walk_2.png",
+            "assets/sprites/zeca_walk_3.png",
+          ],
+          frameTime,
+        );
+      }
       this._idleTimer = 0;
     } else {
       // Idle — flame flicker animation
