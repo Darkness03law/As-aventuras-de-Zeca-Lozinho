@@ -51,13 +51,16 @@ function pick<T>(rng: Rng, arr: T[]): T {
 }
 
 // —— Jump reachability (tile units, y-down) ——
-// Max jump height ≈ 3 tiles; generation uses 2 max climb + walk-speed gaps
+// Max jump height ≈ 3 tiles; generation uses MIN_VERT_TILES (2) max climb + walk-speed gaps
 // so casual play (sem run) ainda alcança.
-const MAX_JUMP_UP_TILES = 2;
+export const MIN_VERT_TILES = 2;
+export const MAX_JUMP_UP_TILES = MIN_VERT_TILES;
 const MAX_JUMP_HEIGHT_PX = (JUMP_VEL * JUMP_VEL) / (2 * GRAVITY); // ~47.8
 /** Thin platforms — more fit vertically */
 export const PLAT_H = TILE / 2; // 8px
-/** Cap horizontal gap in tiles during generation (walk-friendly) */
+/** Min horizontal gap in tiles between consecutive platforms (always a hop). */
+export const GEN_MIN_GAP_TILES = 1;
+/** Cap horizontal gap in tiles during generation (walk-friendly). */
 const GEN_MAX_GAP_TILES = 2;
 
 /**
@@ -299,17 +302,17 @@ function placeMetalChain(
 ): ChainNode[] {
   const nodes: ChainNode[] = [];
 
-  // Primeira pad: 1 tile acima do chão, bem perto (alcançável andando+pulo)
+  // Primeira pad: MIN_VERT_TILES acima do chão, bem perto (alcançável andando+pulo)
   {
     const w = randInt(rng, 3, 4);
     const nx = opts.startX;
-    const ny = Math.max(opts.minY, opts.startY - 1);
+    const ny = Math.max(opts.minY, opts.startY - MIN_VERT_TILES);
     const candidate: ChainNode = { x: nx, y: ny, w, type: "metal" };
     const fromFloor = floorStandRect(Math.max(0, nx - 2), 6);
     if (!canJumpBetween(fromFloor, nodeRect(candidate), true)) {
-      // Fallback ultra-seguro: pad logo acima do chão, gap 1
+      // Fallback ultra-seguro: pad acima do chão, gap mínimo
       candidate.x = opts.startX;
-      candidate.y = opts.startY - 1;
+      candidate.y = Math.max(opts.minY, opts.startY - MIN_VERT_TILES);
       candidate.w = 3;
     }
     nodes.push(candidate);
@@ -321,12 +324,12 @@ function placeMetalChain(
     if (last.x + last.w >= opts.endX - 2) break;
 
     const remainingY = last.y - opts.endY;
-    // Preferir subida de 1 tile; 2 só se ainda longe do goal em altura
+    // Subidas de 2 tiles; mesma altura para correr; descidas de 2 tiles
     let dyOptions: number[];
-    if (remainingY >= 2) dyOptions = [-1, -1, -1, -2, 0];
-    else if (remainingY === 1) dyOptions = [-1, -1, 0, 0];
-    else if (remainingY < 0) dyOptions = [0, 1, 1];
-    else dyOptions = [0, 0, -1, 1];
+    if (remainingY >= 2) dyOptions = [-2, -2, -2, 0];
+    else if (remainingY === 1) dyOptions = [0, 0, -2];
+    else if (remainingY < 0) dyOptions = [0, 2, 2];
+    else dyOptions = [0, 0, 2];
 
     let placed = false;
     // Tenta alguns candidatos até achar um hop válido
@@ -335,14 +338,15 @@ function placeMetalChain(
       let ny = last.y + dy;
       ny = Math.max(opts.minY, Math.min(opts.maxY, ny));
       dy = ny - last.y;
+      if (Math.abs(dy) === 1) continue;
       if (dy < -MAX_JUMP_UP_TILES) continue;
 
       const maxGapPx = maxJumpGapPx(-dy * TILE, true);
       const maxGap = Math.max(
-        1,
+        GEN_MIN_GAP_TILES,
         Math.min(GEN_MAX_GAP_TILES, Math.floor(maxGapPx / TILE)),
       );
-      const gap = randInt(rng, 1, maxGap);
+      const gap = randInt(rng, GEN_MIN_GAP_TILES, maxGap);
       const w = randInt(rng, 2, 3);
       const nx = last.x + last.w + gap;
       if (nx + w > PHASE_W_TILES - 2) break;
@@ -355,23 +359,24 @@ function placeMetalChain(
     }
 
     if (!placed) {
-      // Força hop mínimo seguro: gap 1, sobe 1 se precisa
+      // Força hop mínimo seguro: gap mínimo, sobe 2 se precisa
       const needUp = last.y > opts.endY;
-      const ny = needUp
-        ? Math.max(opts.minY, last.y - 1)
+      let ny = needUp
+        ? Math.max(opts.minY, last.y - MIN_VERT_TILES)
         : last.y;
-      const candidate: ChainNode = {
-        x: last.x + last.w + 1,
+      let candidate: ChainNode = {
+        x: last.x + last.w + GEN_MIN_GAP_TILES,
         y: ny,
         w: 2,
         type: "metal",
       };
       if (candidate.x + candidate.w > PHASE_W_TILES - 2) break;
-      if (canJumpBetween(nodeRect(last), nodeRect(candidate), true)) {
-        nodes.push(candidate);
-      } else {
-        break;
+      if (!canJumpBetween(nodeRect(last), nodeRect(candidate), true)) {
+        // Tenta horizontal puro
+        candidate.y = last.y;
+        if (!canJumpBetween(nodeRect(last), nodeRect(candidate), true)) break;
       }
+      nodes.push(candidate);
     }
   }
 
@@ -388,25 +393,27 @@ function placeMetalChain(
     };
     if (canJumpBetween(nodeRect(last), goal, true)) break;
 
-    let dy = Math.sign(opts.endY - last.y);
-    if (dy < -MAX_JUMP_UP_TILES) dy = -MAX_JUMP_UP_TILES;
-    if (dy > 1) dy = 1;
-    const ny = Math.max(opts.minY, Math.min(opts.maxY, last.y + dy));
+    const deltaY = opts.endY - last.y;
+    let dy = 0;
+    if (deltaY < 0) dy = -MIN_VERT_TILES;
+    else if (deltaY > 0) dy = MIN_VERT_TILES;
+
+    let ny = Math.max(opts.minY, Math.min(opts.maxY, last.y + dy));
     const candidate: ChainNode = {
-      x: last.x + last.w + 1,
+      x: last.x + last.w + GEN_MIN_GAP_TILES,
       y: ny,
       w: 2,
       type: "metal",
     };
     if (candidate.x + candidate.w > opts.endX) {
-      // Último degrau colado no goal
-      candidate.x = Math.max(last.x + last.w + 1, opts.endX - 2);
-      candidate.y = opts.endY;
+      // Alinha verticalmente com o goal usando overlap x (evita gap 0)
+      candidate.x = last.x + 1;
+      candidate.y = Math.max(opts.minY, Math.min(opts.maxY, opts.endY));
     }
     if (!canJumpBetween(nodeRect(last), nodeRect(candidate), true)) {
-      // Sobe no lugar (overlap x) — 1 tile up
+      // Sobe no lugar (overlap x) — 2 tiles up
       candidate.x = last.x + 1;
-      candidate.y = Math.max(opts.minY, last.y - 1);
+      candidate.y = Math.max(opts.minY, last.y - MIN_VERT_TILES);
       if (!canJumpBetween(nodeRect(last), nodeRect(candidate), true)) break;
     }
     nodes.push(candidate);
@@ -445,19 +452,20 @@ function placeIceChallengePath(
     for (let h = 0; h < hops; h++) {
       let placed = false;
       for (let attempt = 0; attempt < 10 && !placed; attempt++) {
-        const dy = pick(rng, [0, side, side]);
+        const dy = pick(rng, [0, side * MIN_VERT_TILES, side * MIN_VERT_TILES]);
         let ny = prev.y + dy;
         ny = Math.max(opts.minY, Math.min(opts.maxY, ny));
+        if (Math.abs(ny - prev.y) === 1) continue;
         if (Math.abs(ny - prev.y) > MAX_JUMP_UP_TILES) continue;
 
         const maxGap = Math.max(
-          1,
+          GEN_MIN_GAP_TILES,
           Math.min(
             GEN_MAX_GAP_TILES,
             Math.floor(maxJumpGapPx((prev.y - ny) * TILE, true) / TILE),
           ),
         );
-        const gap = randInt(rng, 1, maxGap);
+        const gap = randInt(rng, GEN_MIN_GAP_TILES, maxGap);
         const w = randInt(rng, 2, 3);
         const nx = prev.x + prev.w + gap;
         if (nx + w > opts.maxX) break;
@@ -509,8 +517,8 @@ function placeIceChallengePath(
     for (const m of metal) {
       if (m.x < opts.minX) continue;
       const candidate: ChainNode = {
-        x: m.x + m.w + 1,
-        y: Math.max(opts.minY, m.y - 1),
+        x: m.x + m.w + GEN_MIN_GAP_TILES,
+        y: Math.max(opts.minY, m.y - MIN_VERT_TILES),
         w: 2,
         type: "ice",
       };
@@ -557,23 +565,26 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
     endX: snowX - 2,
     endY: snowY + 1,
     minY: 2,
-    maxY: 8,
+    maxY: 7,
   });
   platforms.push(...nodesToPlatforms(metal));
 
-  // Metal staircase into snow
-  const stairBaseY = Math.min(7, metal.length ? metal[metal.length - 1]!.y + 1 : 7);
+  // Metal staircase into snow — degraus de 2 tiles quando possível
+  const stairBaseY = Math.min(7, metal.length ? metal[metal.length - 1]!.y : 7);
   const stairLeft = snowX - 6;
-  for (let i = 0; i < 6; i++) {
-    const sy = stairBaseY - i;
-    if (sy < snowY) break;
+  let sx = stairLeft;
+  let sy = stairBaseY;
+  for (let i = 0; i < 6 && sx < snowX; i++) {
     platforms.push({
-      x: (stairLeft + i) * TILE,
+      x: sx * TILE,
       y: sy * TILE,
       w: TILE,
       h: PLAT_H,
       type: "metal",
     });
+    if (sy <= snowY) break;
+    sy -= MIN_VERT_TILES;
+    sx += 1;
   }
 
   platforms.push({
@@ -595,23 +606,22 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
 
   // If no ice placed, force a short ice challenge mid-map with metal still available
   if (ice.length === 0 && metal.length >= 2) {
-    const a = metal[Math.floor(metal.length / 3)]!;
-    const b = metal[Math.floor((2 * metal.length) / 3)]!;
-    const iceY = Math.max(2, Math.min(8, a.y - 1));
-    platforms.push({
-      x: (a.x + a.w + 1) * TILE,
-      y: iceY * TILE,
-      w: 3 * TILE,
-      h: PLAT_H,
-      type: "ice",
-    });
-    platforms.push({
-      x: Math.max(a.x + a.w + 5, b.x - 4) * TILE,
-      y: Math.max(2, iceY - 1) * TILE,
-      w: 2 * TILE,
-      h: PLAT_H,
-      type: "ice",
-    });
+    for (const m of metal) {
+      const candidate: PlatformRect = {
+        x: (m.x + m.w + GEN_MIN_GAP_TILES) * TILE,
+        y: Math.max(2, Math.min(7, m.y - MIN_VERT_TILES)) * TILE,
+        w: 2 * TILE,
+        h: PLAT_H,
+        type: "ice",
+      };
+      if (
+        candidate.x + candidate.w <= (snowX - 2) * TILE &&
+        canJumpBetween(nodeRect(m), candidate, true)
+      ) {
+        platforms.push(candidate);
+        break;
+      }
+    }
   }
 
   const bonfires: BonfirePos[] = [
@@ -657,27 +667,32 @@ function generateMontesFallback(): MontesLevel {
       h: PLAT_H,
       type: "metal",
     });
-    // Ice challenge path one tile higher, same x-progress
+    // Ice challenge path two tiles higher, same x-progress
     if (x >= 14 && x < 38) {
       platforms.push({
         x: (x + 1) * TILE,
-        y: Math.max(2, y - 1) * TILE,
+        y: Math.max(2, y - MIN_VERT_TILES) * TILE,
         w: 2 * TILE,
         h: PLAT_H,
         type: "ice",
       });
     }
     x += 4;
-    y = Math.max(2, y - 1);
+    y = Math.max(2, y - MIN_VERT_TILES);
   }
-  for (let i = 0; i < 6; i++) {
+  let sx = 42;
+  let sy = 7;
+  for (let i = 0; i < 6 && sx < 48; i++) {
     platforms.push({
-      x: (42 + i) * TILE,
-      y: (7 - i) * TILE,
+      x: sx * TILE,
+      y: sy * TILE,
       w: TILE,
       h: PLAT_H,
       type: "metal",
     });
+    if (sy <= 2) break;
+    sy -= MIN_VERT_TILES;
+    sx += 1;
   }
   platforms.push({
     x: 48 * TILE,
@@ -712,65 +727,44 @@ export function generateFabricaLevel(rng: Rng = Math.random): FabricaLevel {
     endX,
     endY,
     minY: 3,
-    maxY: 8,
+    maxY: 7,
   });
-  platforms.push(...nodesToPlatforms(metal));
-
-  platforms.push({
-    x: endX * TILE,
-    y: endY * TILE,
-    w: 3 * TILE,
-    h: PLAT_H,
-    type: "metal",
-  });
-
-  const last = metal[metal.length - 1];
-  if (last) {
-    const from: PlatformRect = {
-      x: last.x * TILE,
-      y: last.y * TILE,
-      w: last.w * TILE,
-      h: PLAT_H,
-      type: "metal",
-    };
-    const goal: PlatformRect = {
-      x: endX * TILE,
-      y: endY * TILE,
-      w: 3 * TILE,
-      h: PLAT_H,
-      type: "metal",
-    };
-    if (!canJumpBetween(from, goal)) {
-      const midX = Math.floor((last.x + last.w + endX) / 2);
-      const midY = Math.min(last.y, endY) + 1;
-      platforms.push({
-        x: midX * TILE,
-        y: Math.max(3, Math.min(8, midY)) * TILE,
-        w: 2 * TILE,
-        h: PLAT_H,
-        type: "metal",
-      });
+  // Estende o último nó da chain para cobrir a área do goal, evitando plataforma adjacente gap 0
+  if (metal.length > 0) {
+    const last = metal[metal.length - 1]!;
+    const goalRightTiles = endX + 3;
+    if (last.x + last.w < goalRightTiles) {
+      last.w = goalRightTiles - last.x;
     }
   }
+  platforms.push(...nodesToPlatforms(metal));
 
   // Ice challenge path — só depois da 1ª fogueira
   const ice = placeIceChallengePath(rng, metal, {
     minY: 3,
-    maxY: 8,
+    maxY: 7,
     minX: chainStartX + 2,
     maxX: endX - 2,
   });
   platforms.push(...nodesToPlatforms(ice));
 
   if (ice.length === 0 && metal.length >= 2) {
-    const a = metal[Math.floor(metal.length / 2)]!;
-    platforms.push({
-      x: (a.x + a.w + 1) * TILE,
-      y: Math.max(3, a.y - 1) * TILE,
-      w: 3 * TILE,
-      h: PLAT_H,
-      type: "ice",
-    });
+    for (const m of metal) {
+      const candidate: PlatformRect = {
+        x: (m.x + m.w + GEN_MIN_GAP_TILES) * TILE,
+        y: Math.max(3, Math.min(7, m.y - MIN_VERT_TILES)) * TILE,
+        w: 2 * TILE,
+        h: PLAT_H,
+        type: "ice",
+      };
+      if (
+        candidate.x + candidate.w <= (endX - 2) * TILE &&
+        canJumpBetween(nodeRect(m), candidate, true)
+      ) {
+        platforms.push(candidate);
+        break;
+      }
+    }
   }
 
   // 1ª fogueira no chão antes das plataformas; 2ª no meio; 3ª no goal
@@ -818,10 +812,10 @@ function generateFabricaFallback(): FabricaLevel {
   // Metal path (always complete) — depois da 1ª fogueira em x=6
   const metalSteps = [
     { x: 12, y: 8, w: 3 },
-    { x: 18, y: 7, w: 2 },
-    { x: 24, y: 6, w: 2 },
-    { x: 30, y: 6, w: 2 },
-    { x: 36, y: 5, w: 2 },
+    { x: 18, y: 6, w: 2 },
+    { x: 24, y: 4, w: 2 },
+    { x: 30, y: 4, w: 2 },
+    { x: 36, y: 4, w: 2 },
     { x: 42, y: 5, w: 2 },
     { x: 46, y: 5, w: 2 },
     { x: 50, y: 5, w: 3 },
@@ -837,11 +831,11 @@ function generateFabricaFallback(): FabricaLevel {
   }
   // Ice challenge path (parallel, higher)
   const iceSteps = [
-    { x: 14, y: 6, w: 2 },
-    { x: 20, y: 5, w: 2 },
-    { x: 28, y: 4, w: 2 },
-    { x: 36, y: 4, w: 2 },
-    { x: 42, y: 4, w: 2 },
+    { x: 14, y: 5, w: 2 },
+    { x: 20, y: 4, w: 2 },
+    { x: 28, y: 3, w: 2 },
+    { x: 36, y: 3, w: 2 },
+    { x: 42, y: 3, w: 2 },
   ];
   for (const s of iceSteps) {
     platforms.push({

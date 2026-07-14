@@ -10,6 +10,8 @@ import {
   generateMontesLevel,
   generateFabricaLevel,
   PLAT_H,
+  GEN_MIN_GAP_TILES,
+  MIN_VERT_TILES,
 } from "../../src/data/levelGen";
 import type { PlatformRect } from "../../src/data/phases";
 
@@ -353,6 +355,72 @@ describe("generateFabricaLevel", () => {
       const level = generateFabricaLevel(mulberry32(seed * 13 + 5));
       expect(level.platforms.some((p) => p.type === "ice")).toBe(true);
       expect(hasIceChallengePath(level.platforms, start)).toBe(true);
+    }
+  });
+});
+
+describe("platform spacing", () => {
+  function isFloating(p: PlatformRect): boolean {
+    return (
+      p.y < TILE * 9 &&
+      p.y >= 0 &&
+      p.h === PLAT_H &&
+      p.type !== "wall"
+    );
+  }
+
+  it("all floating pads stay at least 2 tiles above floor", () => {
+    const maxFloatingY = TILE * (9 - MIN_VERT_TILES);
+    for (let seed = 0; seed < 40; seed++) {
+      const montes = generateMontesLevel(mulberry32(seed * 7 + 1));
+      const fabrica = generateFabricaLevel(mulberry32(seed * 11 + 3));
+      for (const p of montes.platforms.filter(isFloating)) {
+        expect(p.y).toBeLessThanOrEqual(maxFloatingY);
+      }
+      for (const p of fabrica.platforms.filter(isFloating)) {
+        expect(p.y).toBeLessThanOrEqual(maxFloatingY);
+      }
+    }
+  });
+
+  it("consecutive non-overlapping metal pads have at least min gap", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const montes = generateMontesLevel(mulberry32(seed * 7 + 1));
+      const fabrica = generateFabricaLevel(mulberry32(seed * 11 + 3));
+      for (const level of [montes, fabrica]) {
+        // Skip 1-tile-wide staircase steps into snow; test the generated chain only
+        const metal = level.platforms
+          .filter((p) => p.type === "metal" && isFloating(p) && p.w >= TILE * 2)
+          .sort((a, b) => a.x - b.x);
+        for (let i = 0; i < metal.length - 1; i++) {
+          const a = metal[i]!;
+          const b = metal[i + 1]!;
+          if (b.x >= a.x + a.w) {
+            const gap = b.x - (a.x + a.w);
+            expect(gap).toBeGreaterThanOrEqual(TILE * GEN_MIN_GAP_TILES);
+          }
+        }
+      }
+    }
+  });
+
+  it("no 1-tile vertical micro-steps between nearby floating pads", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const montes = generateMontesLevel(mulberry32(seed * 7 + 1));
+      const fabrica = generateFabricaLevel(mulberry32(seed * 11 + 3));
+      for (const level of [montes, fabrica]) {
+        const floats = level.platforms.filter(isFloating).sort((a, b) => a.x - b.x);
+        for (let i = 0; i < floats.length; i++) {
+          for (let j = i + 1; j < floats.length; j++) {
+            const a = floats[i]!;
+            const b = floats[j]!;
+            const gap = b.x - (a.x + a.w);
+            if (gap >= 0 && gap < TILE * 3) {
+              expect(Math.abs(a.y - b.y)).not.toBe(TILE);
+            }
+          }
+        }
+      }
     }
   });
 });

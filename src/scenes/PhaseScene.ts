@@ -23,6 +23,7 @@ import {
   PLAYER_W,
   PLAYER_H,
   SFX,
+  CAM_Y,
 } from "../core/Constants";
 import { PlatformRect } from "../data/phases";
 
@@ -81,7 +82,7 @@ export abstract class PhaseScene implements Scene {
     this.hud.update(this.player.hearts);
 
     // Camera
-    this.camera.follow(this.player.x);
+    this.camera.follow(this.player.x, this.player.y + PLAYER_H / 2);
 
     // Music
     audioManager.startMusic();
@@ -148,11 +149,14 @@ export abstract class PhaseScene implements Scene {
     }
 
     // ---- Camera ----
-    this.camera.follow(this.player.x);
+    this.camera.follow(this.player.x, this.player.y + PLAYER_H / 2);
 
     // ---- Parallax background ----
     if (this.bgSprite) {
-      this.bgSprite.setPosition(this.camera.x * 0.3 + 336, 90);
+      this.bgSprite.setPosition(
+        this.camera.x * 0.3 + 336,
+        90 + (this.camera.y - CAM_Y) * 0.2,
+      );
     }
 
     // ---- Fall death ----
