@@ -1,4 +1,4 @@
-// Fase Fábrica Congelada
+// Fase Fábrica Congelada — plataformas geradas com path de pulo garantido
 
 import { PhaseScene } from "./PhaseScene";
 import { Bonfire } from "../entities/Bonfire";
@@ -6,12 +6,8 @@ import { IceArea } from "../entities/IceArea";
 import { SteamMachine, SteamMode } from "../entities/SteamMachine";
 import { Sprite } from "../render/Sprite";
 import { Phase } from "../state/GameState";
-import { TILE } from "../core/Constants";
-import {
-  FABRICA_PLATFORMS,
-  FABRICA_BONFIRES,
-  FABRICA_STEAM,
-} from "../data/phases";
+import { TILE, PLAYER_H } from "../core/Constants";
+import { generateFabricaLevel } from "../data/levelGen";
 
 export class FabricaCongelada extends PhaseScene {
   constructor() {
@@ -19,20 +15,22 @@ export class FabricaCongelada extends PhaseScene {
     this.bgPath = "assets/sprites/bg_factory.png";
     this.phaseEnum = Phase.FABRICA_CONGELADA;
     this.spawnX = TILE * 2;
-    this.spawnY = TILE * 8;
+    this.spawnY = TILE * 9 - PLAYER_H;
   }
 
   buildLevel(): void {
-    // Build platforms
-    for (const p of FABRICA_PLATFORMS) {
-      let texPath = "assets/sprites/tile_metal.png";
-      if (p.type === "ice") texPath = "assets/sprites/tile_ice.png";
-      else if (p.type === "wall") texPath = "assets/sprites/tile_metal.png";
+    const level = generateFabricaLevel();
 
-      const s = new Sprite(texPath);
-      s.setPosition(p.x + p.w / 2, p.y + p.h / 2);
-      s.setSize(p.w, p.h);
-      this.container.addChild(s.pixi);
+    for (const p of level.platforms) {
+      if (p.type !== "wall") {
+        let texPath = "assets/sprites/tile_metal.png";
+        if (p.type === "ice") texPath = "assets/sprites/tile_ice.png";
+
+        const s = new Sprite(texPath);
+        s.setPosition(p.x + p.w / 2, p.y + p.h / 2);
+        s.setSize(p.w, p.h);
+        this.container.addChild(s.pixi);
+      }
 
       if (p.type === "ice") {
         this.iceAreas.push(new IceArea(p.x, p.y, p.w, p.h));
@@ -41,16 +39,14 @@ export class FabricaCongelada extends PhaseScene {
       this.statics.push(p);
     }
 
-    // Place bonfires
-    for (const bp of FABRICA_BONFIRES) {
+    for (const bp of level.bonfires) {
       const b = new Bonfire(bp.x, bp.y);
       b.lit.on(() => this.onBonfireLit());
       this.bonfires.push(b);
       this.container.addChild(b.sprite.pixi);
     }
 
-    // Place steam machines
-    for (const sp of FABRICA_STEAM) {
+    for (const sp of level.steam) {
       const sm = new SteamMachine(
         sp.x,
         sp.y,

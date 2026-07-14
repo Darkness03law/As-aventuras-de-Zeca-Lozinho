@@ -40,7 +40,7 @@ export abstract class PhaseScene implements Scene {
   protected bgPath = "";
   protected phaseEnum!: Phase;
   protected spawnX = TILE * 2;
-  protected spawnY = TILE * 8;
+  protected spawnY = TILE * 9 - PLAYER_H;
 
   private _deathTimer = 0;
   private _deathTimerRunning = false;
