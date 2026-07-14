@@ -15,6 +15,7 @@ const ACTIONS: ActionMap = {
 export class Input {
   private _held = new Set<string>();
   private _justPressed = new Set<string>();
+  private _justReleased = new Set<string>();
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -23,6 +24,7 @@ export class Input {
         this._held.add(e.code);
       });
       window.addEventListener("keyup", (e) => {
+        if (this._held.has(e.code)) this._justReleased.add(e.code);
         this._held.delete(e.code);
       });
       window.addEventListener("blur", () => {
@@ -31,9 +33,10 @@ export class Input {
     }
   }
 
-  /** Limpa o buffer de justPressed — chamado no fim de cada frame */
+  /** Limpa o buffer de justPressed/justReleased — chamado no fim de cada frame */
   endFrame(): void {
     this._justPressed.clear();
+    this._justReleased.clear();
   }
 
   isKeyDown(code: string): boolean {
@@ -48,6 +51,10 @@ export class Input {
     return (ACTIONS[action] ?? []).some((c) => this._justPressed.has(c));
   }
 
+  isActionJustReleased(action: string): boolean {
+    return (ACTIONS[action] ?? []).some((c) => this._justReleased.has(c));
+  }
+
   // ===== Helpers para testes =====
 
   /** Simula pressionar/segurar uma tecla. Usado em Vitest. */
@@ -56,6 +63,7 @@ export class Input {
       if (!this._held.has(code)) this._justPressed.add(code);
       this._held.add(code);
     } else {
+      if (this._held.has(code)) this._justReleased.add(code);
       this._held.delete(code);
     }
   }
@@ -64,6 +72,7 @@ export class Input {
   reset(): void {
     this._held.clear();
     this._justPressed.clear();
+    this._justReleased.clear();
   }
 }
 

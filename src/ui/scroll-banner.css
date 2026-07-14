@@ -1,0 +1,56 @@
+/* Shared scroll/banner overlay style */
+.scroll-banner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+  pointer-events: auto;
+  font-family: monospace;
+}
+
+.scroll-banner {
+  background: #f5e6c8;
+  border: 3px solid #5c3a1e;
+  border-radius: 4px;
+  padding: 16px 24px;
+  text-align: center;
+  min-width: 220px;
+  image-rendering: pixelated;
+}
+
+.scroll-banner-strip {
+  height: 6px;
+  background: #5bc0de;
+  margin: -16px -24px 12px -24px;
+  border-bottom: 2px solid #3a8a9e;
+}
+
+.scroll-banner-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #5c3a1e;
+  margin-bottom: 12px;
+  letter-spacing: 2px;
+}
+
+.scroll-banner-btn {
+  background: #f5c842;
+  border: 2px solid #5c3a1e;
+  border-radius: 3px;
+  padding: 6px 16px;
+  margin: 6px auto;
+  cursor: pointer;
+  font-size: 14px;
+  color: #5c3a1e;
+  font-family: monospace;
+  max-width: 200px;
+  pointer-events: auto;
+  display: block;
+}
+
+.scroll-banner-btn:hover {
+  background: #e6b832;
+}

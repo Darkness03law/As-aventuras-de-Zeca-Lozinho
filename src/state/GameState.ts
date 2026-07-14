@@ -92,6 +92,13 @@ class GameState {
     );
   }
 
+  canGoCredits(): boolean {
+    return (
+      this._currentPhase === Phase.FABRICA_CONGELADA &&
+      this._completedPhases.has(Phase.FABRICA_CONGELADA)
+    );
+  }
+
   nextPhase(): Phase | null {
     const idx = PHASE_ORDER.indexOf(this._currentPhase);
     return idx < PHASE_ORDER.length - 1 ? PHASE_ORDER[idx + 1] : null;

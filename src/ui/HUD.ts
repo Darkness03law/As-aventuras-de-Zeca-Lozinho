@@ -1,39 +1,52 @@
-// HUD de corações (DOM) — mini-Zeca flame faces
-
-import { Signal } from "../core/Signal";
-
-const MAX_HEARTS = 5;
+// HUD — coração com número no centro (DOM overlay)
 
 export class HUD {
-  readonly container = document.createElement("div");
-  private _hearts: HTMLImageElement[] = [];
+  private _el: HTMLDivElement;
+  private _heartImg: HTMLImageElement;
+  private _numberSpan: HTMLSpanElement;
 
   constructor() {
-    this.container.style.cssText =
-      "position:fixed;top:8px;left:8px;display:flex;gap:4px;pointer-events:none;z-index:100";
-    for (let i = 0; i < MAX_HEARTS; i++) {
-      const img = document.createElement("img");
-      img.className = "heart";
-      img.src = "assets/sprites/heart_full.png";
-      img.style.width = "16px";
-      img.style.height = "16px";
-      img.style.imageRendering = "pixelated";
-      this._hearts.push(img);
-      this.container.appendChild(img);
-    }
-    document.getElementById("ui-overlay")!.appendChild(this.container);
+    this._el = document.createElement("div");
+    this._el.style.cssText = `
+      position: fixed; top: 8px; left: 8px; z-index: 100;
+      pointer-events: none; image-rendering: pixelated;
+    `;
+
+    // Heart image (single)
+    this._heartImg = document.createElement("img");
+    this._heartImg.src = "assets/sprites/heart_full.png";
+    this._heartImg.style.cssText = `width: 24px; height: 24px; display: block;`;
+    this._el.appendChild(this._heartImg);
+
+    // Number overlay centered on heart
+    this._numberSpan = document.createElement("span");
+    this._numberSpan.style.cssText = `
+      position: absolute; top: 0; left: 0; width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: monospace; font-size: 12px; font-weight: bold;
+      color: #3a1a0a; text-shadow: 0 0 2px rgba(255,200,0,0.5);
+      pointer-events: none;
+    `;
+    this._numberSpan.textContent = "5";
+    this._el.appendChild(this._numberSpan);
+
+    const overlay = document.getElementById("ui-overlay");
+    if (overlay) overlay.appendChild(this._el);
   }
 
-  update(count: number): void {
-    for (let i = 0; i < MAX_HEARTS; i++) {
-      this._hearts[i].src =
-        i < count
-          ? "assets/sprites/heart_full.png"
-          : "assets/sprites/heart_empty.png";
+  update(hearts: number): void {
+    if (hearts > 0) {
+      this._heartImg.src = "assets/sprites/heart_full.png";
+      this._numberSpan.textContent = String(hearts);
+      this._numberSpan.style.color = "#3a1a0a";
+    } else {
+      this._heartImg.src = "assets/sprites/heart_empty.png";
+      this._numberSpan.textContent = "0";
+      this._numberSpan.style.color = "#8a2a0a";
     }
   }
 
   destroy(): void {
-    this.container.remove();
+    this._el.remove();
   }
 }

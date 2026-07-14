@@ -3,6 +3,8 @@
 Pixel art 2D platformer — PixiJS 8 + TypeScript + Vite.
 320×180, nearest-neighbor filtering, 2 fases, 68 testes.
 
+> **Lore completa:** Veja [LORE.md](./LORE.md) para a bíblia da lore do jogo — design do personagem, animações, telas, controles, fases e mecânicas.
+
 ## Dev setup
 
 | Comando | O que faz |
@@ -29,6 +31,15 @@ Assets: 33 sprites + 7 WAV em `public/assets/`. Gerados por `tools/generate_spri
 | `steam` | 3 | HOT push -214, COLD accel +600, zone |
 | `phase_completion` | 8 | Fases completas → GameState |
 | `death_respawn` | 6 | Death signal, timer, respawn |
+
+## Game Design Resumo
+
+- **Objetivo:** Acender todas as fogueiras de cada fase se aproximando delas
+- **Vida:** 5 HP, perde 1/seg em plataformas de gelo (azul), cura ao acender fogueira
+- **Morte:** Volta ao início da fase (canto inferior esquerdo)
+- **Fases:** Montes Gelados (2 fogueiras, gelo/metal/neve) e Fábrica Congelada (3 fogueiras, vapor quente/frio)
+- **Telas:** Menu Principal → Seleção de Fases → Gameplay → Level Concluído / Pause / Game Over → Tela Final (após Fábrica Congelada)
+- **Sem salvamento:** Ordem das fases é livre
 
 ## Arquitetura
 
@@ -85,5 +96,6 @@ src/
 ## Input
 
 - `window` keydown/keyup, não canvas (evita foco)
-- Ações: move_left (A/←), move_right (D/→), jump (Space/↑/W), run (Shift)
+- Ações: move_left (A/←), move_right (D/→), jump (W/↑), run (Shift+A/D ou Shift+←/→)
+- Pulo variável: tap = pulo baixo, hold = pulo alto
 - `forceKey()` para testes

@@ -43,6 +43,20 @@ export class Player {
 
   private _invincibleTimer = 0;
   private _blinkTimer = 0;
+  private _jumpHeld = false;
+  private _idleTimer = 0;
+
+  // Death animation
+  private _deathTimer = 0;
+  private _deathFrame = 0;
+  private _deathSprites = [
+    "assets/sprites/zeca_death_0.png",
+    "assets/sprites/zeca_death_1.png",
+    "assets/sprites/zeca_death_2.png",
+    "assets/sprites/zeca_death_3.png",
+  ];
+  private _deathStartX = 0;
+  private _deathStartY = 0;
 
   constructor(x: number, y: number) {
     this.x = x;
@@ -54,7 +68,10 @@ export class Player {
 
   /** Lógica pura de update (determinística, sem depender de THREE/PIXI) */
   update(dt: number, statics: Rect[], triggers: Rect[]): void {
-    if (!this.alive) return;
+    if (!this.alive) {
+      this._updateDeathAnimation(dt);
+      return;
+    }
 
     // Input
     const moveRight = input.isActionPressed("move_right");
@@ -77,7 +94,21 @@ export class Player {
     if (jump && this.onFloor) {
       this.vy = JUMP_VEL;
       this.onFloor = false;
+      this._jumpHeld = true;
       audioManager.playSfx(SFX.JUMP);
+    }
+
+    // Pulo variável: soltar o botão corta o pulo
+    if (this._jumpHeld && input.isActionJustReleased("jump")) {
+      this._jumpHeld = false;
+      if (this.vy < 0) {
+        this.vy = 0;
+      }
+    }
+
+    // Reseta _jumpHeld quando toca no chão
+    if (this.onFloor) {
+      this._jumpHeld = false;
     }
 
     // Física
@@ -126,23 +157,77 @@ export class Player {
       }
     }
 
-    // Animação de corrida
-    if (Math.abs(this.vx) > 0 && this.onFloor) {
+    const absVx = Math.abs(this.vx);
+
+    if (!this.onFloor) {
+      // Airborne
+      this.sprite.setTexture(
+        this.vy < 0
+          ? "assets/sprites/zeca_jump.png"
+          : "assets/sprites/zeca_fall.png",
+      );
+      this._idleTimer = 0;
+    } else if (absVx > 0) {
+      // Moving on ground — walk vs run frame rate
+      const isRunning = input.isActionPressed("run");
+      const frameTime = isRunning ? 0.1 : RUN_FRAME_TIME;
+
       this.sprite.setAnimation(
         ["assets/sprites/zeca_run_0.png", "assets/sprites/zeca_run_1.png"],
-        RUN_FRAME_TIME,
+        frameTime,
       );
+      this._idleTimer = 0;
     } else {
-      this.sprite.setTexture(
-        !this.onFloor
-          ? this.vy < 0
-            ? "assets/sprites/zeca_jump.png"
-            : "assets/sprites/zeca_fall.png"
-          : "assets/sprites/zeca_idle.png",
-      );
+      // Idle — subtle breathing effect
+      this.sprite.setTexture("assets/sprites/zeca_idle.png");
+      if (!this.invincible) {
+        const breathe = 0.95 + Math.sin(this._idleTimer) * 0.05;
+        this.sprite.setOpacity(breathe);
+      }
+      this._idleTimer += dt * 2;
+    }
+
+    // Lean when running
+    let offsetX = 0;
+    if (this.onFloor && absVx > 0 && input.isActionPressed("run")) {
+      offsetX = this.facingRight ? 1 : -1;
+    }
+
+    this.sprite.setPosition(this.x + offsetX, this.y + PLAYER_OFFSET_Y);
+  }
+
+  private _updateDeathAnimation(dt: number): void {
+    this._deathTimer += dt;
+
+    // Cycle through death sprites (4 frames over 0.6s)
+    const frameTime = 0.15; // 0.6s / 4 frames
+    const newFrame = Math.min(3, Math.floor(this._deathTimer / frameTime));
+    if (newFrame !== this._deathFrame) {
+      this._deathFrame = newFrame;
+      this.sprite.setTexture(this._deathSprites[this._deathFrame]);
+    }
+
+    // Spiral motion for first 0.4s
+    if (this._deathTimer < 0.4) {
+      const t = this._deathTimer;
+      const spiralRadius = 8;
+      this.x = this._deathStartX + Math.sin(t * 12) * spiralRadius;
+      this.y = this._deathStartY + Math.cos(t * 12) * spiralRadius * 0.5 - t * 30;
+    }
+    // Fall down after 0.4s
+    else if (this._deathTimer < 0.6) {
+      const fallT = (this._deathTimer - 0.4) / 0.2; // 0 to 1
+      this.y = this._deathStartY - 12 + fallT * 20; // fall back to start
+      this.x = this._deathStartX;
+    }
+    // After 0.6s: stay at ground level
+    else {
+      this.y = this._deathStartY;
+      this.x = this._deathStartX;
     }
 
     this.sprite.setPosition(this.x, this.y + PLAYER_OFFSET_Y);
+    this.sprite.setOpacity(1); // keep visible during animation
   }
 
   takeDamage(): void {
@@ -171,7 +256,10 @@ export class Player {
     this.alive = false;
     this.vx = 0;
     this.vy = 0;
-    this.sprite.setOpacity(0);
+    this._deathTimer = 0;
+    this._deathFrame = 0;
+    this._deathStartX = this.x;
+    this._deathStartY = this.y;
     this.died.emit();
     audioManager.playSfx(SFX.DEATH);
   }
@@ -185,6 +273,10 @@ export class Player {
     this.alive = true;
     this.invincible = false;
     this.onFloor = false;
+    this._jumpHeld = false;
+    this._deathTimer = 0;
+    this._deathFrame = 0;
+    this._idleTimer = 0;
     this.sprite.setOpacity(1);
     this.sprite.setTexture("assets/sprites/zeca_idle.png");
     this.sprite.setPosition(x, y + PLAYER_OFFSET_Y);

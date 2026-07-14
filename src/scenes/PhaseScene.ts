@@ -10,6 +10,7 @@ import { SteamMachine, SteamMode } from "../entities/SteamMachine";
 import { IceArea } from "../entities/IceArea";
 import { HUD } from "../ui/HUD";
 import { LevelComplete } from "../ui/LevelComplete";
+import { PauseScreen } from "../ui/PauseScreen";
 import { overlap } from "../core/AABB";
 import { input } from "../core/Input";
 import { audioManager } from "../state/AudioManager";
@@ -45,6 +46,8 @@ export abstract class PhaseScene implements Scene {
   private _deathTimerRunning = false;
   private _completed = false;
   private _ready = false;
+  private _paused = false;
+  private _pauseScreen: PauseScreen | null = null;
 
   constructor() {
     this.camera = new Camera(this.container);
@@ -85,6 +88,11 @@ export abstract class PhaseScene implements Scene {
   }
 
   update(dt: number): void {
+    // ---- Pause toggle (before ready guard so it works during death/complete) ----
+    if (input.isActionJustPressed("ui_cancel")) {
+      this._togglePause();
+    }
+    if (this._paused) return;
     if (!this._ready) return;
 
     // ---- Level complete input ----
@@ -161,6 +169,22 @@ export abstract class PhaseScene implements Scene {
     this._deathTimerRunning = true;
   }
 
+  private _togglePause(): void {
+    if (this.levelComplete) return; // don't pause during level complete
+    if (this._deathTimerRunning) return; // don't pause during death
+    this._paused = !this._paused;
+    if (this._paused) {
+      this._pauseScreen = new PauseScreen(
+        () => { this._pauseScreen = null; game.reloadPhase(); },
+        () => { this._pauseScreen = null; game.goToMainMenu(); },
+        () => { this._pauseScreen = null; this._paused = false; },
+      );
+    } else if (this._pauseScreen) {
+      this._pauseScreen.destroy();
+      this._pauseScreen = null;
+    }
+  }
+
   /** Chamado por cada Bonfire.lit signal */
   protected onBonfireLit(): void {
     const litCount = this.bonfires.filter(
@@ -180,7 +204,18 @@ export abstract class PhaseScene implements Scene {
     audioManager.stopMusic();
     audioManager.playSfx(SFX.LEVEL_COMPLETE);
     gameState.completePhase(this.phaseEnum);
-    this.levelComplete = new LevelComplete(gameState.canGoNext());
+    this.levelComplete = new LevelComplete(
+      gameState.canGoNext(),
+      () => {
+        if (gameState.canGoCredits()) {
+          game.goToCredits();
+        } else {
+          const next = gameState.nextPhase();
+          if (next) game.goToPhase(next);
+        }
+      },
+      () => game.goToMainMenu(),
+    );
     this.player.vx = 0;
     this.player.vy = 0;
   }
@@ -189,6 +224,9 @@ export abstract class PhaseScene implements Scene {
     this._ready = false;
     this._completed = false;
     this._deathTimerRunning = false;
+    this._paused = false;
+    this._pauseScreen?.destroy();
+    this._pauseScreen = null;
     audioManager.stopMusic();
     this.player.destroy();
     for (const b of this.bonfires) b.destroy();

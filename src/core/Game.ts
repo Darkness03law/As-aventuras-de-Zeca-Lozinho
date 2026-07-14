@@ -11,6 +11,7 @@ import { gameState, Phase } from "../state/GameState";
 import { audioManager } from "../state/AudioManager";
 import { input } from "./Input";
 import { fadeOut, fadeIn } from "../ui/Fader";
+import { Credits } from "../ui/Credits";
 
 class Game {
   private _currentScene: Scene | null = null;
@@ -41,6 +42,13 @@ class Game {
   goToPhase(phase: Phase): void {
     gameState.setCurrentPhase(phase);
     this._switchScene(() => _createPhaseScene(phase));
+  }
+
+  goToCredits(): void {
+    const credits = new Credits(() => {
+      credits.destroy();
+      this.goToMainMenu();
+    });
   }
 
   /** Reinicia a fase atual (usado no respawn) */

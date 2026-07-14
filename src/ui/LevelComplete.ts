@@ -1,34 +1,64 @@
-// Level complete overlay (DOM) — freeze + message
+// Level Complete overlay — scroll/banner com botões
+
+import "./scroll-banner.css";
 
 export class LevelComplete {
-  readonly container = document.createElement("div");
+  private _el: HTMLDivElement;
 
-  constructor(canGoNext: boolean) {
-    this.container.style.cssText = `
-      position:fixed;top:0;left:0;width:100%;height:100%;
-      display:flex;flex-direction:column;align-items:center;justify-content:center;
-      background:rgba(0,0,0,0.6);
-      z-index:200;
-      font-family:monospace;
-      image-rendering:pixelated;
-    `;
-    this.container.innerHTML = `
-      <div style="font-size:32px;color:#feea00;text-shadow:2px 2px #fd5b00;margin-bottom:16px;">
-        FASE COMPLETA!
-      </div>
-      ${
-        canGoNext
-          ? '<div style="font-size:16px;color:#fff;">Pressione ESPAÇO para continuar</div>'
-          : '<div style="font-size:16px;color:#abe0ee;">Jogo completo! Parabéns!</div>'
-      }
-      <div style="font-size:12px;color:#888;margin-top:24px;">
-        Pressione R para reiniciar
-      </div>
-    `;
-    document.getElementById("ui-overlay")!.appendChild(this.container);
+  constructor(
+    canGoNext: boolean,
+    onNext: () => void,
+    onMenu: () => void,
+  ) {
+    this._el = document.createElement("div");
+    this._el.className = "scroll-banner-overlay";
+
+    const banner = document.createElement("div");
+    banner.className = "scroll-banner";
+
+    // Blue strip
+    const strip = document.createElement("div");
+    strip.className = "scroll-banner-strip";
+    banner.appendChild(strip);
+
+    // Title
+    const title = document.createElement("div");
+    title.className = "scroll-banner-title";
+    title.textContent = "LEVEL CONCLUÍDO";
+    banner.appendChild(title);
+
+    // Bonfire icon
+    const bonfire = document.createElement("img");
+    bonfire.src = "assets/sprites/bonfire_lit_0.png";
+    bonfire.style.cssText = "width: 32px; height: 32px; margin: 8px auto; display: block; image-rendering: pixelated;";
+    banner.appendChild(bonfire);
+
+    // Next button (only if can go next)
+    if (canGoNext) {
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "scroll-banner-btn";
+      nextBtn.textContent = "→ PRÓXIMA FASE";
+      nextBtn.addEventListener("click", onNext);
+      banner.appendChild(nextBtn);
+    } else {
+      const complete = document.createElement("div");
+      complete.style.cssText = "font-size: 14px; color: #5bc0de; margin: 8px 0;";
+      complete.textContent = "Jogo completo!";
+      banner.appendChild(complete);
+    }
+
+    // Menu button
+    const menuBtn = document.createElement("button");
+    menuBtn.className = "scroll-banner-btn";
+    menuBtn.textContent = "MENU";
+    menuBtn.addEventListener("click", onMenu);
+    banner.appendChild(menuBtn);
+
+    this._el.appendChild(banner);
+    document.body.appendChild(this._el);
   }
 
   destroy(): void {
-    this.container.remove();
+    this._el.remove();
   }
 }
