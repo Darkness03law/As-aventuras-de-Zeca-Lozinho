@@ -13,9 +13,9 @@ export const RUN_SPEED = 120;
 export const JUMP_VEL = -306;
 export const GRAVITY = 980;
 export const MAX_FALL_SPEED = 480; // TILE * 30 — evita tunnelling em plataformas de 16px
-export const PLAYER_W = 10;
-export const PLAYER_H = 16;
-export const PLAYER_OFFSET_Y = -2;
+export const PLAYER_W = 14;
+export const PLAYER_H = 24;
+export const PLAYER_OFFSET_Y = -4;
 export const INVINCIBILITY_TIME = 1.0;
 export const RUN_FRAME_TIME = 0.15;
 export const BLINK_MIN_A = 0.3;
@@ -25,7 +25,7 @@ export const BLINK_INTERVAL = 0.08;
 // Bonfire
 export const BONFIRE_LIGHTING_TIME = 0.3;
 export const BONFIRE_ANIM_TIME = 0.2;
-export const BONFIRE_W = 32;
+export const BONFIRE_W = 20;
 export const BONFIRE_H = 32;
 export const BONFIRE_HEAL_AMOUNT = 5;
 
