@@ -9,12 +9,12 @@ import { audioManager } from "../state/AudioManager";
 import { gameState, Phase } from "../state/GameState";
 import { SFX } from "../core/Constants";
 
-// Posições detectadas no bg_phase_select.png
+// Posições detectadas no bg_phase_select.png (via border detection)
 const CARD_X = 166; // centro X dos cards
-const CARD1_Y = 67; // centro Y do card 1 (MONTES GELADOS)
-const CARD2_Y = 112; // centro Y do card 2 (FABRICA CONGELADA)
-const CARD_W = 120; // largura da área clicável
-const CARD_H = 20; // altura da área clicável
+const CARD1_Y = 78; // centro Y do card 1 (MONTES GELADOS)
+const CARD2_Y = 126; // centro Y do card 2 (FABRICA CONGELADA)
+const CARD_W = 119; // largura do card (borda x=107-225)
+const CARD_H = 43; // altura do card (borda y=57-99)
 
 const CARD_POSITIONS: { y: number; phase: Phase }[] = [
   { y: CARD1_Y, phase: Phase.MONTES_GELADOS },
