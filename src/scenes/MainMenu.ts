@@ -7,11 +7,11 @@ import { Sprite } from "../render/Sprite";
 import { input } from "../core/Input";
 import { audioManager } from "../state/AudioManager";
 
-// Posição do botão JOGAR no bg_menu.png (referência: x=115-240, y=72-90)
-const BTN_X = 177;
-const BTN_Y = 81;
+// Posição do botão JOGAR no bg_menu.png (detectado: texto centrado em 165,89)
+const BTN_X = 165;
+const BTN_Y = 89;
 const BTN_W = 125;
-const BTN_H = 18;
+const BTN_H = 22;
 
 export class MainMenu implements Scene {
   readonly container = new Container();
