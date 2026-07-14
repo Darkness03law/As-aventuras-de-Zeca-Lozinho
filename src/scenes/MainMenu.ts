@@ -1,5 +1,5 @@
 // Menu principal — bg_menu.png já tem a arte do botão
-// O play_button.png overlay precisa alinhar exato sobre a arte do fundo
+// O play_button.png é transparente (clique invisível sobre a arte do fundo)
 
 import { Container } from "pixi.js";
 import { Scene } from "./Scene";
@@ -7,11 +7,11 @@ import { Sprite } from "../render/Sprite";
 import { input } from "../core/Input";
 import { audioManager } from "../state/AudioManager";
 
-// Posição original do Godot: offset_left=113, offset_top=91 → centro (145, 101)
-const BTN_X = 145;
-const BTN_Y = 101;
-const BTN_W = 64;
-const BTN_H = 20;
+// Posição do botão JOGAR no bg_menu.png (referência: x=115-240, y=72-90)
+const BTN_X = 177;
+const BTN_Y = 81;
+const BTN_W = 125;
+const BTN_H = 18;
 
 export class MainMenu implements Scene {
   readonly container = new Container();
