@@ -34,6 +34,13 @@ export const BONFIRE_HEAL_AMOUNT = 5;
 export const STEAM_HOT_PUSH = -214; // vel.y
 export const STEAM_COLD_ACCEL = 600; // +/s²
 
+// Jump physics — derived from JUMP_VEL + GRAVITY
+export const MAX_JUMP_HEIGHT_PX = (JUMP_VEL * JUMP_VEL) / (2 * GRAVITY); // ~47.8px
+export const MAX_JUMP_HEIGHT_TILES = Math.floor(MAX_JUMP_HEIGHT_PX / TILE); // 2
+export const MAX_JUMP_TIME = (2 * Math.abs(JUMP_VEL)) / GRAVITY; // ~0.624s total flight
+export const MAX_JUMP_DIST_WALK_PX = WALK_SPEED * MAX_JUMP_TIME; // ~37.5px (flat ground)
+export const MAX_JUMP_DIST_RUN_PX = RUN_SPEED * MAX_JUMP_TIME; // ~74.9px (flat ground)
+
 // Fade
 export const FADE_DURATION = 0.3;
 export const RESPAWN_DELAY = 0.6;

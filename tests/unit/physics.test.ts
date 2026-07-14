@@ -143,13 +143,14 @@ describe("Full movement simulation (input + physics)", () => {
     expect(b.vy).toBeLessThanOrEqual(MAX_FALL_SPEED + 1);
   });
 
-  it("sets vy to 0 when hitting a ceiling from below", () => {
+  it("passes through ceiling from below (one-way platforms)", () => {
     // Ceiling at y=50, h=20 (bottom=70). Player starts just below bottom moving up.
+    // With one-way platforms, player passes through from below — no ceiling collision.
     const ceiling: Rect = { x: -10, y: 50, w: 50, h: 20 };
     const b = makeBody(0, 70); // head at 70 = ceiling bottom
     const r = moveAndSlide({ ...b, vx: 0, vy: -300, onFloor: false }, [ceiling], DT);
-    expect(r.vy).toBe(0);
-    expect(r.y).toBeGreaterThanOrEqual(70); // pushed to ceiling bottom
+    expect(r.vy).toBeLessThan(0); // still moving up
+    expect(r.y).toBeLessThan(70); // passed through
   });
 
   it("walks under a high platform without getting stuck", () => {

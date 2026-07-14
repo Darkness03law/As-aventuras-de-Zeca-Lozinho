@@ -13,6 +13,10 @@ import {
   GRAVITY,
   WALK_SPEED,
   RUN_SPEED,
+  MAX_JUMP_HEIGHT_PX,
+  MAX_JUMP_HEIGHT_TILES,
+  MAX_JUMP_DIST_WALK_PX,
+  PLAYER_W,
 } from "../core/Constants";
 import type { PlatformRect, BonfirePos, SteamPos, TileType } from "./phases";
 
@@ -51,17 +55,19 @@ function pick<T>(rng: Rng, arr: T[]): T {
 }
 
 // —— Jump reachability (tile units, y-down) ——
-// Max jump height ≈ 3 tiles; generation uses MIN_VERT_TILES (2) max climb + walk-speed gaps
+// Max jump height ≈ 3 tiles; generation uses MAX_JUMP_HEIGHT_TILES (2) max climb + walk-speed gaps
 // so casual play (sem run) ainda alcança.
+// Player needs PLAYER_H (20px) to fit between platforms.
+// Space = MIN_VERT_TILES*TILE - PLAT_H. Need space >= PLAYER_H.
+// 2*16 - 8 = 24px >= 20px ✓
 export const MIN_VERT_TILES = 2;
-export const MAX_JUMP_UP_TILES = MIN_VERT_TILES;
-const MAX_JUMP_HEIGHT_PX = (JUMP_VEL * JUMP_VEL) / (2 * GRAVITY); // ~47.8
+export const MAX_JUMP_UP_TILES = MAX_JUMP_HEIGHT_TILES;
 /** Thin platforms — more fit vertically */
 export const PLAT_H = TILE / 2; // 8px
-/** Min horizontal gap in tiles between consecutive platforms (always a hop). */
-export const GEN_MIN_GAP_TILES = 1;
-/** Cap horizontal gap in tiles during generation (walk-friendly). */
-const GEN_MAX_GAP_TILES = 2;
+/** Min horizontal gap in tiles between consecutive platforms (0 = adjacent). */
+export const GEN_MIN_GAP_TILES = 0;
+/** Cap horizontal gap — 0 = all platforms adjacent or overlapping. */
+const GEN_MAX_GAP_TILES = 0;
 
 /**
  * Max horizontal gap (px, edge-to-edge) for a jump with vertical delta dyPx
@@ -78,8 +84,7 @@ export function maxJumpGapPx(dyPx: number, useWalk = false): number {
   if (disc < 0) return 0;
   const t = (-b + Math.sqrt(disc)) / (2 * a);
   const speed = useWalk ? WALK_SPEED : RUN_SPEED;
-  // 80% margin: takeoff edge + reaction
-  return speed * t * 0.8;
+  return speed * t;
 }
 
 /** Can player jump from top of `from` to top of `to`? */
@@ -91,15 +96,16 @@ export function canJumpBetween(
   const dyPx = from.y - to.y;
   if (dyPx > MAX_JUMP_UP_TILES * TILE) return false;
 
-  const fromL = from.x;
   const fromR = from.x + from.w;
   const toL = to.x;
   const toR = to.x + to.w;
-  let gap = 0;
-  if (toL >= fromR) gap = toL - fromR;
-  else if (fromL >= toR) gap = fromL - toR;
+  const fromL = from.x;
+  // Effective distance = edge gap + player width (center-to-center at edges)
+  let effectiveDist = PLAYER_W;
+  if (toL >= fromR) effectiveDist = (toL - fromR) + PLAYER_W;
+  else if (fromL >= toR) effectiveDist = (fromL - toR) + PLAYER_W;
 
-  return gap <= maxJumpGapPx(dyPx, useWalk);
+  return effectiveDist <= maxJumpGapPx(dyPx, useWalk);
 }
 
 function nodeRect(n: ChainNode): PlatformRect {
@@ -250,9 +256,9 @@ export function hasIceChallengePath(
 
 function bounds(): PlatformRect[] {
   return [
-    { x: -TILE, y: 0, w: TILE, h: PHASE_H, type: "wall" },
-    { x: PHASE_W, y: 0, w: TILE, h: PHASE_H, type: "wall" },
-    { x: 0, y: -TILE, w: PHASE_W, h: TILE, type: "wall" },
+    { x: -TILE, y: 0, w: TILE, h: PHASE_H, type: "wall" }, // left
+    { x: PHASE_W, y: 0, w: TILE, h: PHASE_H, type: "wall" }, // right
+    // No ceiling — gravity brings player back down, and high platforms need headroom
   ];
 }
 
@@ -324,12 +330,12 @@ function placeMetalChain(
     if (last.x + last.w >= opts.endX - 2) break;
 
     const remainingY = last.y - opts.endY;
-    // Subidas de 2 tiles; mesma altura para correr; descidas de 2 tiles
+    // Subidas de MIN_VERT_TILES; mesma altura para correr; descidas de MIN_VERT_TILES
     let dyOptions: number[];
-    if (remainingY >= 2) dyOptions = [-2, -2, -2, 0];
-    else if (remainingY === 1) dyOptions = [0, 0, -2];
-    else if (remainingY < 0) dyOptions = [0, 2, 2];
-    else dyOptions = [0, 0, 2];
+    if (remainingY >= MIN_VERT_TILES) dyOptions = [-MIN_VERT_TILES, -MIN_VERT_TILES, -MIN_VERT_TILES, 0];
+    else if (remainingY > 0) dyOptions = [0, 0, -MIN_VERT_TILES];
+    else if (remainingY < 0) dyOptions = [0, MIN_VERT_TILES, MIN_VERT_TILES];
+    else dyOptions = [0, 0, MIN_VERT_TILES];
 
     let placed = false;
     // Tenta alguns candidatos até achar um hop válido
@@ -338,14 +344,12 @@ function placeMetalChain(
       let ny = last.y + dy;
       ny = Math.max(opts.minY, Math.min(opts.maxY, ny));
       dy = ny - last.y;
-      if (Math.abs(dy) === 1) continue;
       if (dy < -MAX_JUMP_UP_TILES) continue;
 
-      const maxGapPx = maxJumpGapPx(-dy * TILE, true);
-      const maxGap = Math.max(
-        GEN_MIN_GAP_TILES,
-        Math.min(GEN_MAX_GAP_TILES, Math.floor(maxGapPx / TILE)),
-      );
+      const maxGapPx = maxJumpGapPx(-dy * TILE, true) - PLAYER_W;
+      // Skip this dy if physics can't cover even the minimum gap
+      if (maxGapPx < GEN_MIN_GAP_TILES * TILE) continue;
+      const maxGap = Math.min(GEN_MAX_GAP_TILES, Math.floor(maxGapPx / TILE));
       const gap = randInt(rng, GEN_MIN_GAP_TILES, maxGap);
       const w = randInt(rng, 2, 3);
       const nx = last.x + last.w + gap;
@@ -455,15 +459,13 @@ function placeIceChallengePath(
         const dy = pick(rng, [0, side * MIN_VERT_TILES, side * MIN_VERT_TILES]);
         let ny = prev.y + dy;
         ny = Math.max(opts.minY, Math.min(opts.maxY, ny));
-        if (Math.abs(ny - prev.y) === 1) continue;
         if (Math.abs(ny - prev.y) > MAX_JUMP_UP_TILES) continue;
 
-        const maxGap = Math.max(
-          GEN_MIN_GAP_TILES,
-          Math.min(
-            GEN_MAX_GAP_TILES,
-            Math.floor(maxJumpGapPx((prev.y - ny) * TILE, true) / TILE),
-          ),
+        const maxGapPx = maxJumpGapPx((prev.y - ny) * TILE, true) - PLAYER_W;
+        if (maxGapPx < GEN_MIN_GAP_TILES * TILE) continue;
+        const maxGap = Math.min(
+          GEN_MAX_GAP_TILES,
+          Math.floor(maxGapPx / TILE),
         );
         const gap = randInt(rng, GEN_MIN_GAP_TILES, maxGap);
         const w = randInt(rng, 2, 3);
@@ -569,12 +571,12 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
   });
   platforms.push(...nodesToPlatforms(metal));
 
-  // Metal staircase into snow — degraus de 2 tiles quando possível
+  // Metal staircase into snow — degraus de 2 tiles quando possível, depois plano até snow
   const stairBaseY = Math.min(7, metal.length ? metal[metal.length - 1]!.y : 7);
   const stairLeft = snowX - 6;
   let sx = stairLeft;
   let sy = stairBaseY;
-  for (let i = 0; i < 6 && sx < snowX; i++) {
+  while (sx < snowX) {
     platforms.push({
       x: sx * TILE,
       y: sy * TILE,
@@ -582,9 +584,14 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
       h: PLAT_H,
       type: "metal",
     });
-    if (sy <= snowY) break;
-    sy -= MIN_VERT_TILES;
-    sx += 1;
+    if (sy <= snowY) {
+      // Já atingiu a altura da snow, continua horizontalmente
+      sx += 1;
+    } else {
+      // Ainda precisa subir
+      sy -= MIN_VERT_TILES;
+      sx += 1;
+    }
   }
 
   platforms.push({
@@ -598,7 +605,7 @@ export function generateMontesLevel(rng: Rng = Math.random): MontesLevel {
   // Ice challenge path (parallel to metal) — só depois da 1ª fogueira
   const ice = placeIceChallengePath(rng, metal, {
     minY: 2,
-    maxY: 8,
+    maxY: 7,  // Must be <= 7 to satisfy "floating pads at least MIN_VERT_TILES above floor"
     minX: chainStartX + 2,
     maxX: snowX - 2,
   });
@@ -682,7 +689,7 @@ function generateMontesFallback(): MontesLevel {
   }
   let sx = 42;
   let sy = 7;
-  for (let i = 0; i < 6 && sx < 48; i++) {
+  while (sx < 48) {
     platforms.push({
       x: sx * TILE,
       y: sy * TILE,
@@ -690,9 +697,12 @@ function generateMontesFallback(): MontesLevel {
       h: PLAT_H,
       type: "metal",
     });
-    if (sy <= 2) break;
-    sy -= MIN_VERT_TILES;
-    sx += 1;
+    if (sy <= 2) {
+      sx += 1;
+    } else {
+      sy -= MIN_VERT_TILES;
+      sx += 1;
+    }
   }
   platforms.push({
     x: 48 * TILE,

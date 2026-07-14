@@ -87,12 +87,8 @@ export function moveAndSlide(
         continue;
       }
 
-      // Teto: vinha de baixo
-      if (vy < 0 && prevTop >= sBot - 1) {
-        y = sBot;
-        vy = 0;
-        continue;
-      }
+      // No ceiling collision — platforms are one-way (land on top only).
+      // Player can jump through platforms from below.
 
       // Overlap residual
       if (vy > 0) {
@@ -106,8 +102,8 @@ export function moveAndSlide(
           vy = 0;
         }
       } else if (vy < 0) {
-        y = sBot;
-        vy = 0;
+        // Passing through from below — no collision
+        continue;
       } else {
         const up = y + h - sTop;
         const down = sBot - y;

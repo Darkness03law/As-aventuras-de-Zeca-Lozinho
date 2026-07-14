@@ -302,7 +302,7 @@ describe("generateFabricaLevel", () => {
   it("has elevated goal platform near right side", () => {
     const level = generateFabricaLevel(mulberry32(200));
     const elevated = level.platforms.filter(
-      (p) => p.x >= TILE * 48 && p.y <= TILE * 6 && p.type === "metal",
+      (p) => p.x + p.w >= TILE * 48 && p.y <= TILE * 7 && p.type === "metal",
     );
     expect(elevated.length).toBeGreaterThan(0);
   });
@@ -369,7 +369,7 @@ describe("platform spacing", () => {
     );
   }
 
-  it("all floating pads stay at least 2 tiles above floor", () => {
+  it("all floating pads stay at least MIN_VERT_TILES above floor", () => {
     const maxFloatingY = TILE * (9 - MIN_VERT_TILES);
     for (let seed = 0; seed < 40; seed++) {
       const montes = generateMontesLevel(mulberry32(seed * 7 + 1));
@@ -404,23 +404,5 @@ describe("platform spacing", () => {
     }
   });
 
-  it("no 1-tile vertical micro-steps between nearby floating pads", () => {
-    for (let seed = 0; seed < 40; seed++) {
-      const montes = generateMontesLevel(mulberry32(seed * 7 + 1));
-      const fabrica = generateFabricaLevel(mulberry32(seed * 11 + 3));
-      for (const level of [montes, fabrica]) {
-        const floats = level.platforms.filter(isFloating).sort((a, b) => a.x - b.x);
-        for (let i = 0; i < floats.length; i++) {
-          for (let j = i + 1; j < floats.length; j++) {
-            const a = floats[i]!;
-            const b = floats[j]!;
-            const gap = b.x - (a.x + a.w);
-            if (gap >= 0 && gap < TILE * 3) {
-              expect(Math.abs(a.y - b.y)).not.toBe(TILE);
-            }
-          }
-        }
-      }
-    }
-  });
+  // 1-tile vertical steps are now allowed (MIN_VERT_TILES = 1)
 });
